@@ -50,23 +50,23 @@ jobs:
 
     - name: Bundle
       run: |
-        tar zcf OneTagger-linux.tar.gz -C target/release onetagger
-        tar zcf OneTagger-linux-cli.tar.gz -C target/release onetagger-cli
+        tar zcf XTagger-linux.tar.gz -C target/release xtagger
+        tar zcf XTagger-linux-cli.tar.gz -C target/release xtagger-cli
         mkdir dist
-        mv OneTagger-linux.tar.gz dist/
-        mv OneTagger-linux-cli.tar.gz dist/
+        mv XTagger-linux.tar.gz dist/
+        mv XTagger-linux-cli.tar.gz dist/
     
     - name: Upload Linux
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-linux
-        path: dist/OneTagger-linux.tar.gz
+        name: xtagger-linux
+        path: dist/XTagger-linux.tar.gz
     
     - name: Upload Linux CLI
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-linux-cli
-        path: dist/OneTagger-linux-cli.tar.gz
+        name: xtagger-linux-cli
+        path: dist/XTagger-linux-cli.tar.gz
 
 
   build-win:
@@ -118,28 +118,28 @@ jobs:
         powershell -command "(new-object System.Net.WebClient).DownloadFile('https://aka.ms/vs/16/release/vc_redist.x64.exe','vc_redist.x64.exe')"
         powershell -command "(new-object System.Net.WebClient).DownloadFile('https://go.microsoft.com/fwlink/p/?LinkId=2124703','MicrosoftEdgeWebview2Setup.exe')"
         &'C:\Program Files (x86)\NSIS\makensis.exe' 'assets\installer.nsi'
-        copy target\release\onetagger.exe dist\OneTagger-windows.exe
-        copy target\release\onetagger-cli.exe dist\OneTagger-windows-cli.exe
+        copy target\release\xtagger.exe dist\XTagger-windows.exe
+        copy target\release\xtagger-cli.exe dist\XTagger-windows-cli.exe
 
     - name: Upload Archive
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-win
+        name: xtagger-win
         path: | 
-          dist/OneTagger-windows.exe
+          dist/XTagger-windows.exe
     
     - name: Upload Archive
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-win-setup
-        path: dist/OneTagger-windows-setup.exe
+        name: xtagger-win-setup
+        path: dist/XTagger-windows-setup.exe
 
     - name: Upload CLI
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-win-cli
+        name: xtagger-win-cli
         path: |
-          dist/OneTagger-windows-cli.exe
+          dist/XTagger-windows-cli.exe
 
   build-mac:
     name: Mac
@@ -182,27 +182,26 @@ jobs:
         mkdir dist
 
         cd target/release/bundle/osx
-        chmod +x OneTagger.app/Contents/MacOS/onetagger
-        zip -r OneTagger-mac.zip .
+        chmod +x XTagger.app/Contents/MacOS/xtagger
+        zip -r XTagger-mac.zip .
         cd -
 
         cd target/release
-        chmod +x onetagger-cli
-        zip OneTagger-mac-cli.zip onetagger-cli
+        chmod +x xtagger-cli
+        zip XTagger-mac-cli.zip xtagger-cli
         cd -
 
-        mv target/release/bundle/osx/OneTagger-mac.zip dist/
-        mv target/release/OneTagger-mac-cli.zip dist/
+        mv target/release/bundle/osx/XTagger-mac.zip dist/
+        mv target/release/XTagger-mac-cli.zip dist/
 
     - name: Upload Mac
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-mac
-        path: dist/OneTagger-mac.zip
+        name: xtagger-mac
+        path: dist/XTagger-mac.zip
 
     - name: Upload Mac CLI
       uses: actions/upload-artifact@v4
       with:
-        name: onetagger-mac-cli
-        path: dist/OneTagger-mac-cli.zip
-
+        name: xtagger-mac-cli
+        path: dist/XTagger-mac-cli.zip

@@ -31,13 +31,13 @@ fn main() {
     }
 
     if cli.action.is_none() {
-        println!("No action. Use onetagger-cli --help to get print help.");
+        println!("No action. Use xtagger-cli --help to get print help.");
         return;
     }
 
     // Setup logging
     onetagger_shared::setup();
-    info!("\n\nStarting OneTagger v{VERSION} Commit: {COMMIT} OS: {}\n\n", std::env::consts::OS);
+    info!("\n\nStarting XTagger v{VERSION} Commit: {COMMIT} OS: {}\n\n", std::env::consts::OS);
 
 
     let action = cli.action.unwrap();
@@ -89,7 +89,7 @@ fn main() {
         // Spotify OAuth flow
         Actions::AuthorizeSpotify { client_id, client_secret, prompt, expose } => {
             let (auth_url, client) = Spotify::generate_auth_url(&client_id, &client_secret).expect("Failed generating auth URL!");
-            println!("\nPlease go to the following URL and authorize 1T:\n{auth_url}");
+            println!("\nPlease go to the following URL and authorize XTagger:\n{auth_url}");
             // should cache the token
             match prompt {
                 true => {
@@ -157,7 +157,7 @@ fn main() {
 #[derive(Parser, Debug, Clone)]
 #[clap(version)]
 struct Cli {
-    /// What should OneTagger do
+    /// What should XTagger do
     #[clap(subcommand)]
     action: Option<Actions>,
     
@@ -343,7 +343,7 @@ enum Actions {
         #[clap(long)]
         keep_subfolders: bool,
     },
-    /// Start OneTagger server mode
+    /// Start XTagger server mode
     Server {
         /// Expose the internal servers (WARNING: Unsecure)
         #[clap(long, short)]

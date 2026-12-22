@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use onetagger_tagger::{AutotaggerSource, AudioFileInfo, TaggerConfig, Track, Lyrics, LyricsLine, AutotaggerSourceBuilder, PlatformInfo, PlatformCustomOptions, supported_tags, TrackMatch, MatchingUtils, SupportedTag};
 
 /// Identify this client to LRCLIB (required for higher rate limit)
-const USER_AGENT: &str = "OneTagger/1.0 (https://github.com/shido275/xtagger)";
+const USER_AGENT: &str = "XTagger/1.0 (https://github.com/shido275/xtagger)";
 
 /// LRCLIB API client
 #[derive(Debug, Clone)]

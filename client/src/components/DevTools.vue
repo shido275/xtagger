@@ -149,7 +149,7 @@ const log = computed(() => {
             });
         } else {
             // Only this log
-            if (!fullLog.value && l.includes('Starting OneTagger') && lines.length > 1) {
+            if (!fullLog.value && l.includes('Starting XTagger') && lines.length > 1) {
                 lines = lines.slice(lines.length - 1);
             }
             lines[lines.length - 1].line += '\n' + l;

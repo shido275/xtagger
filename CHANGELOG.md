@@ -1,3 +1,22 @@
+# 1.9.0
+**(22.12.2026)**
+
+### XTagger:
+- Rebranded the app as XTagger, a fork of OneTagger
+- New logo and app icons: the black circle back is now shaped like an X
+- New XTAGGER wordmark on the home screen and in the header
+- New app name, window title, installer, app bundles and file names
+- Desktop app is now `xtagger`, command line tool is now `xtagger-cli`
+- New app data folder and log file (`xtagger.log`)
+- Update check now uses the GitHub releases of shido275/xtagger
+- Home screen and README now state that XTagger is a fork of OneTagger
+- OneTagger credits and license are kept
+
+### Compatibility:
+- The `1T_TAGGEDDATE` tag and the custom platform format stay compatible with OneTagger
+- XTagger uses a new data folder. Copy `settings.json` and the `platforms` folder from OneTagger to keep your settings and custom platforms
+
+
 # 1.8.0
 **(22.12.2026)**
 

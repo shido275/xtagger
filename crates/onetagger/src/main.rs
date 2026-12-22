@@ -20,7 +20,7 @@ fn main() {
     onetagger_shared::setup();
     let cli = Cli::parse();
 
-    info!("\n\nStarting OneTagger v{VERSION} Commit: {COMMIT} OS: {}\n\n", std::env::consts::OS);
+    info!("\n\nStarting XTagger v{VERSION} Commit: {COMMIT} OS: {}\n\n", std::env::consts::OS);
     
     // MacOS
     if !cli.server {
@@ -85,7 +85,7 @@ fn old_macos_warning() -> Result<(), Error> {
     if version.starts_with("10.") && !version.contains("10.15") {
         let server_version = DialogBuilder::message()
             .set_title("Unsupported version")
-            .set_text("In order to use One Tagger on older macOS, install a more recent browser like Google Chrome and set it as default browser. Click Yes to restart One Tagger into server mode and open in browser, No to open normally.")
+            .set_text("In order to use XTagger on older macOS, install a more recent browser like Google Chrome and set it as default browser. Click Yes to restart XTagger into server mode and open in browser, No to open normally.")
             .confirm()
             .show()?;
 
@@ -116,7 +116,7 @@ pub fn start_webview() -> Result<(), Error> {
     let event_loop = EventLoopBuilder::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
-        .with_title("One Tagger")
+        .with_title("XTagger")
         .with_min_inner_size(Size::Logical(LogicalSize::new(1150.0, 550.0)))
         .with_inner_size(Size::Logical(LogicalSize::new(1280.0, 720.0)))
         .with_resizable(true)

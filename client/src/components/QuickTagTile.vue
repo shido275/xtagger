@@ -1,6 +1,6 @@
 <template>
 <div>
-    <q-card flat class='q-mx-md qt-tile' :class='{"bg-onetagger-icon": selected}'>
+    <q-card flat class='q-mx-md qt-tile' :class='{"bg-xtagger-icon": selected}'>
         <div class='row qt-tile'>
             <div class='selected-bar bg-primary' v-if='selected'></div>
             <div class='row q-pt-md q-pl-md full-width full-height'>

@@ -65,14 +65,14 @@
 
     <div v-if='!dense' class='q-mt-md q-mb-xl'>
         <div class='text-subtitle2 text-bold text-primary'>NEED MORE PLATFORMS?</div>
-        <div class='text-subtitle2 text-grey-6'>One Tagger supports custom platforms written in Rust.<br>You can install them using the button below.</div>
+        <div class='text-subtitle2 text-grey-6'>XTagger supports custom platforms written in Rust.<br>You can install them using the button below.</div>
 
         <div class="row items-center justify-center q-mt-md">
             <q-btn dense push color="primary" :loading='platformsRepoButtonLoading' :disable="platformsRepoButtonLoading" class="rounded-borders q-px-sm q-mb-xs text-black text-weight-medium text-caption" @click='openPlatformsRepo()'>Platforms Repository</q-btn>
         </div>
 
         <div class='text-caption text-grey-6 text-center q-py-sm'>
-            <span @click='$1t.url("https://github.com/Marekkon5/onetagger/blob/master/CUSTOM_PLATFORMS.md")' class='clickable doc-link'>How to create a custom platform?<span class="q-ml-xs"><q-icon name='mdi-open-in-new'></q-icon></span></span>            
+            <span @click='$1t.url("https://github.com/Marekkon5/onetagger/blob/master/CUSTOM_PLATFORMS.md")' class='clickable doc-link'>How to create a custom platform? (OneTagger docs)<span class="q-ml-xs"><q-icon name='mdi-open-in-new'></q-icon></span></span>            
         </div>
 
     </div>       

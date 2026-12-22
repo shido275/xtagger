@@ -82,7 +82,7 @@
                     <div class="text-h6">Warning</div>
                 </q-card-section>
                 <q-card-section>
-                    One Tagger requires atleast 1200x550 window size. Please
+                    XTagger requires at least 1200x550 window size. Please
                     resize to continue.
                 </q-card-section>
             </q-card>
@@ -100,7 +100,7 @@
                             {{ update.version }}
                         </div>
                         <br />
-                        <div v-html="update.changelog" class="text-subtitle1"></div>
+                        <div class="text-subtitle1" style="white-space: pre-line">{{ update.changelog }}</div>
                     </div>
                 </q-card-section>
                 <q-card-section class="justify-center row">
@@ -181,35 +181,56 @@ function isRoute(route: string) {
     return router.currentRoute.value.path.includes(route);
 }
 
+/// Turn simple GitHub release Markdown into plain text
+function formatReleaseNotes(body: string) {
+    return body
+        .replace(/\r\n/g, "\n")
+        .replace(/^#{1,6}\s*/gm, "")
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/^[-*]\s+/gm, "• ")
+        .trim();
+}
+
 /// Check for updates
 async function checkUpdates() {
-    // Fetch latest version info
-    let url = "https://1t.marekkon5.workers.dev/latest";
-    let data = null;
+    // Fetch latest release from the XTagger GitHub repository
+    let data: { version: string, url: string, changelog: string } | null = null;
     try {
-        let res = await axios.get(url);
-        data = res.data;
+        let res = await axios.get("https://api.github.com/repos/shido275/xtagger/releases/latest", {
+            headers: { Accept: "application/vnd.github+json" }
+        });
+        let release = res.data;
+        if (!release || release.draft || release.prerelease || !release.tag_name) return;
+        data = {
+            version: String(release.tag_name).replace(/^v/, ""),
+            url: release.html_url,
+            changelog: formatReleaseNotes(release.body || "")
+        };
     } catch (e) {
         return;
     }
     if (!data) return;
     // New version
-    if (compareVersions(data.version, $1t.info.value.version) == 1) {
-        update.value = data;
-        $q.notify({
-            message: `New update available (${data.version})!`,
-            timeout: 10000,
-            progress: true,
-            actions: [
-                {
-                    label: "Show",
-                    handler: () => {
-                        updateDialog.value = true;
+    try {
+        if (compareVersions(data.version, $1t.info.value.version) == 1) {
+            update.value = data;
+            $q.notify({
+                message: `New update available (${data.version})!`,
+                timeout: 10000,
+                progress: true,
+                actions: [
+                    {
+                        label: "Show",
+                        handler: () => {
+                            updateDialog.value = true;
+                        },
                     },
-                },
-            ],
-            position: 'top-right'
-        });
+                ],
+                position: 'top-right'
+            });
+        }
+    } catch (e) {
+        // Ignore invalid version strings
     }
 }
 

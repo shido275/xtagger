@@ -17,7 +17,7 @@ use onetagger_autotag::{Tagger, AudioFileInfoImpl, TaggerConfigExt, AUTOTAGGER_P
 use onetagger_autotag::audiofeatures::{AudioFeaturesConfig, AudioFeatures};
 use onetagger_platforms::spotify::Spotify;
 use onetagger_player::{AudioSources, AudioPlayer};
-use onetagger_shared::{Settings, COMMIT};
+use onetagger_shared::{Settings, COMMIT, LOG_FILE};
 use onetagger_playlist::{UIPlaylist, PLAYLIST_EXTENSIONS, get_files_from_playlist_file};
 
 use crate::StartContext;
@@ -258,7 +258,7 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
         // Get 1t Log
         Action::GetLog => {
             log::logger().flush();
-            let log = std::fs::read_to_string(&Settings::get_folder()?.join("onetagger.log"))?;
+            let log = std::fs::read_to_string(&Settings::get_folder()?.join(LOG_FILE))?;
             send_socket(websocket, json!({
                 "action": "log",
                 "log": log

@@ -25,9 +25,11 @@ macro_rules! timestamp {
     };
 }
 
-/// OneTagger WebServer port
+/// XTagger WebServer port
 pub const PORT: usize = 36913;
-/// Current onetagger version
+/// XTagger log file name
+pub const LOG_FILE: &'static str = "xtagger.log";
+/// Current XTagger version
 pub const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 /// Hash of commit used to build this version
 pub const COMMIT: &'static str = env!("COMMIT");
@@ -37,7 +39,7 @@ lazy_static::lazy_static! {
     pub static ref WEBSERVER_CALLBACKS: Arc<Mutex<HashMap<String, String>>> = Arc::new(Mutex::new(HashMap::new()));
 }
 
-/// Setup onetagger logging and panic hooks
+/// Setup XTagger logging and panic hooks
 pub fn setup() {
     // Fern logger setup
     let colors = ColoredLevelConfig::new()
@@ -57,10 +59,10 @@ pub fn setup() {
         .level_for("onetagger_playlist", level)
         .level_for("onetagger_renamer", level)
         .level_for("onetagger_tag", level)
-        .level_for("onetagger_cli", level)
+        .level_for("xtagger_cli", level)
         .level_for("onetagger_tagger", level)
         .level_for("onetagger_ui", level)
-        .level_for("onetagger", level)
+        .level_for("xtagger", level)
         // Custom platforms
         .level_for("onetagger_custom_platform", level)
         // Songrec fork log
@@ -91,7 +93,7 @@ pub fn setup() {
                         message
                     ))
                 })
-                .chain(fern::log_file(Settings::get_folder().unwrap().join("onetagger.log")).unwrap())
+                .chain(fern::log_file(Settings::get_folder().unwrap().join(LOG_FILE)).unwrap())
         )
         .apply()
         .unwrap();
@@ -110,7 +112,7 @@ pub fn setup() {
     }));
 }
 
-/// Onetagger settings
+/// XTagger settings
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
     pub ui: Value,
@@ -164,7 +166,7 @@ impl Settings {
             return Ok(PathBuf::from(dir));
         }
 
-        let root = ProjectDirs::from("com", "OneTagger", "OneTagger").ok_or(anyhow!("Error getting dir!"))?;
+        let root = ProjectDirs::from("io.github.shido275", "XTagger", "XTagger").ok_or(anyhow!("Error getting dir!"))?;
         if !root.preference_dir().exists() {
             std::fs::create_dir_all(root.preference_dir())?;
         }

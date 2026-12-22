@@ -26,7 +26,7 @@ impl Discogs {
     // Create new instance
     pub fn new() -> Discogs {
         let client = Client::builder()
-            .user_agent("OneTagger/1.0")
+            .user_agent("XTagger/1.0 (https://github.com/shido275/xtagger)")
             .build()
             .unwrap();
         Discogs {

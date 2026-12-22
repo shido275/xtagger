@@ -6,15 +6,15 @@
 
     <!-- Welcome -->
     <div class='flex flex-center column'>
-        <img src="../assets/logo.svg" height='125' style='margin-top: 5%;'>
+        <img src="../assets/logo.svg" height='110' style='margin-top: 3%;'>
         
         
         <div class='q-pt-md text-center text-h6 text-grey-4 text-weight-medium'>The ultimate cross-platform music tagger for DJs</div>
         
         <div class='q-pt-lg text-subtitle1 text-bold text-grey-4'>Version {{$1t.info.value.version}}</div>
-        <span a class='doc-link text-subtitle2 clickable' @click='$1t.url("https://onetagger.github.io")'>OneTagger.GitHub.io</span>
+        <span a class='doc-link text-subtitle2 clickable' @click='$1t.url("https://github.com/shido275/xtagger")'>github.com/shido275/xtagger</span>
         <div class='q-pt-sm q-pb-xs text-subtitle2 text-grey-4'>
-            Developed by Marekkon5 & UI design by Bas Curtiz
+            A fork of <span class='doc-link clickable' @click='$1t.url("https://github.com/Marekkon5/onetagger")'>OneTagger</span> by Marekkon5 &middot; Original UI design by Bas Curtiz
         </div>
 
         <div class="getting-started-cards flex flex-center column" style="min-height: 50px; width: 100%;">
@@ -87,18 +87,16 @@
             </div>
             <div class='col text-center text-subtitle2 text-grey-4' style="max-width: 400px; margin-top: 20px; margin-left: 25px; margin-right: 25px;">
                 Found a bug or have a request? Post it on 
-                <span class='tiny-logo text-bold clickable' @click='$1t.url("https://github.com/Marekkon5/onetagger/issues")'>
+                <span class='tiny-logo text-bold clickable' @click='$1t.url("https://github.com/shido275/xtagger/issues")'>
                     GitHub
                 </span>
             </div>
             <div class='col text-center text-subtitle2 text-grey-4' style="max-width: 400px; margin-top: 20px; margin-left: 25px; margin-right: 25px;">
-                Like the app? Donate through 
-                <span class='tiny-logo text-bold clickable' @click='$1t.url("https://paypal.me/marekkon5")'>
-                    PayPal
-                </span> or 
-                <span class='tiny-logo text-bold clickable' @click='$1t.url("https://patreon.com/onetagger")'>
-                    Patreon
+                XTagger is an independent fork of 
+                <span class='tiny-logo text-bold clickable' @click='$1t.url("https://github.com/Marekkon5/onetagger")'>
+                    OneTagger
                 </span>
+                by Marekkon5
             </div>
         </div>
     </div>

@@ -632,7 +632,7 @@ impl AudioFileInfo {
     }
 }
 
-/// If the file was already tagged with OneTagger
+/// If the file was already tagged with XTagger
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Copy)]
 pub enum FileTaggedStatus {
     /// Not tagged with 1T

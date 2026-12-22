@@ -16,7 +16,7 @@ impl MusicBrainz {
     pub fn new() -> MusicBrainz {
         MusicBrainz {
             client: Client::builder()
-                .user_agent("OneTagger/1.0")
+                .user_agent("XTagger/1.0 (https://github.com/shido275/xtagger)")
                 .build()
                 .unwrap()
         }
@@ -368,7 +368,7 @@ pub struct PicardLoadResult {
 
 fn picard_client() -> Client {
     Client::builder()
-        .user_agent("OneTagger/1.0 (https://github.com/shido275/xtagger)")
+        .user_agent("XTagger/1.0 (https://github.com/shido275/xtagger)")
         .build()
         .unwrap()
 }

@@ -18,7 +18,7 @@ impl ITunes {
     pub fn new() -> ITunes {
         ITunes {
             client: Client::builder()
-                .user_agent("OneTagger/1.0")
+                .user_agent("XTagger/1.0 (https://github.com/shido275/xtagger)")
                 .build()
                 .unwrap(),
             rate_limit: 20,

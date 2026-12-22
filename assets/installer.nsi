@@ -9,17 +9,17 @@
 
 ;-------------------------------------------------------------------------------
 ; Constants
-!define PRODUCT_NAME "One Tagger"
-!define PRODUCT_DESCRIPTION "App to tag your music library."
-!define COPYRIGHT "Marekkon5"
-!define PRODUCT_VERSION "1.0.0.0"
-!define SETUP_VERSION 1.0.0.0
+!define PRODUCT_NAME "XTagger"
+!define PRODUCT_DESCRIPTION "Cross-platform music tagger for DJs. A fork of OneTagger."
+!define COPYRIGHT "XTagger contributors. Based on OneTagger by Marekkon5."
+!define PRODUCT_VERSION "1.9.0.0"
+!define SETUP_VERSION 1.9.0.0
 
 ;-------------------------------------------------------------------------------
 ; Attributes
-Name "One Tagger"
-OutFile "..\dist\OneTagger-windows-setup.exe"
-InstallDir "$PROGRAMFILES\OneTagger"
+Name "XTagger"
+OutFile "..\dist\XTagger-windows-setup.exe"
+InstallDir "$PROGRAMFILES\XTagger"
 RequestExecutionLevel admin ; user|highest|admin
 SetCompressor /SOLID lzma
 
@@ -68,20 +68,20 @@ VIAddVersionKey "FileVersion" "${SETUP_VERSION}"
 
 ;-------------------------------------------------------------------------------
 ; Installer Sections
-Section "One Tagger" OneTagger
+Section "XTagger" XTagger
 	; Clean old
-	ExecWait "taskkill /f /im onetagger.exe"
+	ExecWait "taskkill /f /im xtagger.exe"
 	RMDir /r "$INSTDIR\*"
 	; Copy new
 	SetOutPath $INSTDIR
-	File "..\target\release\onetagger.exe"
+	File "..\target\release\xtagger.exe"
 	File "..\assets\icon.ico"
 	File "..\vc_redist.x64.exe"
 	File "..\MicrosoftEdgeWebview2Setup.exe"
 	; Uninstaller
 	WriteUninstaller "$INSTDIR\Uninstall.exe"
-	CreateDirectory "$SMPROGRAMS\OneTagger"
-	CreateShortcut "$SMPROGRAMS\OneTagger\${PRODUCT_NAME}.lnk" "$INSTDIR\onetagger.exe" "" "$INSTDIR\icon.ico"
+	CreateDirectory "$SMPROGRAMS\XTagger"
+	CreateShortcut "$SMPROGRAMS\XTagger\${PRODUCT_NAME}.lnk" "$INSTDIR\xtagger.exe" "" "$INSTDIR\icon.ico"
 	; Registry
 	WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}" \
 		"DisplayName" "${PRODUCT_NAME}"
@@ -93,6 +93,8 @@ Section "One Tagger" OneTagger
 		"DisplayIcon" "$INSTDIR\icon.ico"
 	WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}" \
 		"InstallLocation" "$INSTDIR"
+	WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}" \
+		"Publisher" "XTagger contributors"
 	; Dependencies
 	ExecWait '"$INSTDIR\vc_redist.x64.exe" /install /quiet /norestart'
 	ExecWait '"$INSTDIR\MicrosoftEdgeWebview2Setup.exe'
@@ -103,9 +105,9 @@ SectionEnd
 ;-------------------------------------------------------------------------------
 ; Uninstaller Sections
 Section "Uninstall"
-	Delete "$SMPROGRAMS\OneTagger\${PRODUCT_NAME}.lnk"
+	Delete "$SMPROGRAMS\XTagger\${PRODUCT_NAME}.lnk"
 	Delete "$DESKTOP\${PRODUCT_NAME}.lnk" 
-	RMDir "$SMPROGRAMS\OneTagger"
+	RMDir "$SMPROGRAMS\XTagger"
 	Delete "$INSTDIR\*"
 	RMDir /r "$INSTDIR\*"
 	RMDir "$INSTDIR"
@@ -114,5 +116,5 @@ SectionEnd
 ;------
 ; Desktop icon
 Function desktopshortcut
-	CreateShortcut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\onetagger.exe" "" "$INSTDIR\icon.ico"
+	CreateShortcut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\xtagger.exe" "" "$INSTDIR\icon.ico"
 FunctionEnd

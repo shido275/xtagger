@@ -1,8 +1,8 @@
 [package]
-name = "onetagger"
-version = "1.8.0"
+name = "xtagger"
+version = "1.9.0"
 edition = "2021"
-description = "App to tag your music library."
+description = "XTagger - cross-platform music tagger for DJs. A fork of OneTagger."
 keywords = ["gui", "audio"]
 categories = ["multimedia::audio"]
 
@@ -36,15 +36,16 @@ native-dialog = "0.9.0"
 
 
 [package.metadata.bundle]
-name = "OneTagger"
-identifier = "com.marekkon5.onetagger"
+name = "XTagger"
+identifier = "io.github.shido275.xtagger"
 icon = ["../../assets/32x32.png", "../../assets/128x128.png", "../../assets/128x128@2x.png", 
     "../../assets/icon.icns", "../../assets/icon.ico"]
-version = "1.8.0"
+version = "1.9.0"
 resources = []
-copyright = "Copyright (c) Marekkon5 2022. All rights reserved."
+copyright = "Copyright (c) 2022 Marekkon5 (OneTagger), 2026 XTagger contributors. Licensed under GPL-3.0."
 category = "Music"
-short_description = "Tool to tag your audio library."
+short_description = "Cross-platform music tagger for DJs. A fork of OneTagger."
 long_description = """
-Tool to tag your audio library.
+XTagger is a cross-platform music tagger for DJs.
+It is a fork of OneTagger by Marekkon5.
 """

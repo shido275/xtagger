@@ -87,7 +87,7 @@
 
         <AdvancedSettingsToggle 
             label='Skip already tagged tracks'
-            tooltip='Skip tracks with the 1T_TAGGEDDATE tag (One Tagger Tag)'
+            tooltip='Skip tracks with the 1T_TAGGEDDATE tag (XTagger Tag)'
             v-model='$1t.config.value.skipTagged'
         ></AdvancedSettingsToggle>
         

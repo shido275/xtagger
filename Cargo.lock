@@ -3434,31 +3434,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4895175b425cb1f87721b59f0f286c2092bd4af812243672510e1ac53e2e0ad"
 
 [[package]]
-name = "onetagger"
-version = "1.8.0"
-dependencies = [
- "anyhow",
- "clap",
- "log",
- "muda",
- "native-dialog",
- "onetagger-autotag",
- "onetagger-platforms",
- "onetagger-player",
- "onetagger-playlist",
- "onetagger-renamer",
- "onetagger-shared",
- "onetagger-tag",
- "onetagger-tagger",
- "onetagger-ui",
- "serde",
- "tao",
- "urlencoding",
- "winres",
- "wry",
-]
-
-[[package]]
 name = "onetagger-autotag"
 version = "0.1.0"
 dependencies = [
@@ -3485,25 +3460,6 @@ dependencies = [
  "serde_json",
  "songrec",
  "walkdir",
-]
-
-[[package]]
-name = "onetagger-cli"
-version = "1.8.0"
-dependencies = [
- "anyhow",
- "clap",
- "convert_case 0.8.0",
- "log",
- "onetagger-autotag",
- "onetagger-platforms",
- "onetagger-playlist",
- "onetagger-renamer",
- "onetagger-shared",
- "onetagger-tagger",
- "onetagger-ui",
- "serde_json",
- "winres",
 ]
 
 [[package]]
@@ -3572,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "onetagger-shared"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "anyhow",
  "backtrace",
@@ -6682,6 +6638,50 @@ dependencies = [
  "libc",
  "once_cell",
  "pkg-config",
+]
+
+[[package]]
+name = "xtagger"
+version = "1.9.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "log",
+ "muda",
+ "native-dialog",
+ "onetagger-autotag",
+ "onetagger-platforms",
+ "onetagger-player",
+ "onetagger-playlist",
+ "onetagger-renamer",
+ "onetagger-shared",
+ "onetagger-tag",
+ "onetagger-tagger",
+ "onetagger-ui",
+ "serde",
+ "tao",
+ "urlencoding",
+ "winres",
+ "wry",
+]
+
+[[package]]
+name = "xtagger-cli"
+version = "1.9.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "convert_case 0.8.0",
+ "log",
+ "onetagger-autotag",
+ "onetagger-platforms",
+ "onetagger-playlist",
+ "onetagger-renamer",
+ "onetagger-shared",
+ "onetagger-tagger",
+ "onetagger-ui",
+ "serde_json",
+ "winres",
 ]
 
 [[package]]

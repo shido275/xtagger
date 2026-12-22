@@ -124,7 +124,7 @@
         <div class='text-subtitle2 text-bold text-primary custom-margin' style='margin-bottom: 8px;'>OPTIONS</div>
 
         <div class='column flex-center'>
-            <q-toggle class='justify-between' style='width: 200px;' label='Write OneTagger meta tag' left-label v-model='config.metaTag'></q-toggle>
+            <q-toggle class='justify-between' style='width: 200px;' label='Write XTagger meta tag' left-label v-model='config.metaTag'></q-toggle>
             <q-toggle class='justify-between' style='width: 200px;' label='Skip already tagged tracks' left-label v-model='config.skipTagged'></q-toggle>
             <q-toggle class='justify-between' style='width: 200px;' label='Include subfolders' left-label v-model='config.includeSubfolders'></q-toggle>
         </div>

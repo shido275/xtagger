@@ -70,7 +70,7 @@ enum Action {
     TagEditorFolder { path: Option<String>, subdir: Option<String>, recursive: Option<bool>  },
     TagEditorLoad { path: PathBuf },
     TagEditorSave { changes: TagChanges },
-    TagEditorPicardSearch { path: PathBuf, query: Option<String> },
+    TagEditorPicardSearch { query: String },
     TagEditorPicardLoad { release_id: String, recording_id: String, track_id: Option<String> },
 
     RenamerSyntaxHighlight { template: String },
@@ -521,44 +521,32 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
             })).await.ok();
         },
         // Picard style MusicBrainz lookup
-        Action::TagEditorPicardSearch { path, query } => {
-            let query = match query {
-                Some(q) if !q.trim().is_empty() => q.trim().to_string(),
-                _ => {
-                    let file = TagEditor::load_file(&path)?;
-                    let title = file.picard.iter().find(|f| f.id == "title").map(|f| f.value.clone()).unwrap_or_default();
-                    let artist = file.picard.iter().find(|f| f.id == "artist").map(|f| f.value.clone()).unwrap_or_default();
-                    format!("{title} {artist}").trim().to_string()
-                }
-            };
-            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_search(&query)).await;
+        Action::TagEditorPicardSearch { query } => {
+            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_search(&query)).await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()));
             match result {
-                Ok(Ok(results)) => {
+                Ok(results) => {
                     send_socket(websocket, json!({
                         "action": "tagEditorPicardSearch",
                         "results": results
                     })).await.ok();
                 }
-                Ok(Err(e)) => {
+                Err(error) => {
                     send_socket(websocket, json!({
                         "action": "tagEditorPicardSearch",
                         "results": [],
-                        "error": e.to_string()
-                    })).await.ok();
-                }
-                Err(e) => {
-                    send_socket(websocket, json!({
-                        "action": "tagEditorPicardSearch",
-                        "results": [],
-                        "error": e.to_string()
+                        "error": error
                     })).await.ok();
                 }
             }
         },
         Action::TagEditorPicardLoad { release_id, recording_id, track_id } => {
-            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_load(&release_id, &recording_id, track_id.as_deref())).await;
+            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_load(&release_id, &recording_id, track_id.as_deref())).await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()));
             match result {
-                Ok(Ok(result)) => {
+                Ok(result) => {
                     let cover = result.cover.map(|c| json!({
                         "mime": c.mime,
                         "data": base64::engine::general_purpose::STANDARD.encode(c.data)
@@ -569,16 +557,10 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
                         "cover": cover
                     })).await.ok();
                 }
-                Ok(Err(e)) => {
+                Err(error) => {
                     send_socket(websocket, json!({
                         "action": "tagEditorPicardLoad",
-                        "error": e.to_string()
-                    })).await.ok();
-                }
-                Err(e) => {
-                    send_socket(websocket, json!({
-                        "action": "tagEditorPicardLoad",
-                        "error": e.to_string()
+                        "error": error
                     })).await.ok();
                 }
             }

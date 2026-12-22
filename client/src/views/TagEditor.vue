@@ -559,6 +559,9 @@ function clearCustom() {
 // Delete tag
 function removeTag(tag: string) {
     delete file.value.tags[tag];
+    // Drop pending changes for this tag
+    changes.value = changes.value.filter((c) => !((c.type == 'raw' || c.type == 'remove') && c.tag == tag));
+    syncPicardFromRaw(tag, undefined);
     changes.value.push({
         type: 'remove',
         tag: tag
@@ -590,6 +593,8 @@ function addNewTag() {
 
 function onChange(tag: string) {
     let value = file.value.tags[tag]
+    // Update matching Picard fields and drop their pending changes
+    syncPicardFromRaw(tag, value);
     // Split only for tags, MP3 write to single tag as id3 separator
     if (file.value.format != 'mp3') {
         value = value.split(',');
@@ -597,7 +602,8 @@ function onChange(tag: string) {
         value = [value];
     }
     // Generate change
-    let index = changes.value.findIndex((c) => c.tag == tag);
+    changes.value = changes.value.filter((c) => !(c.type == 'remove' && c.tag == tag));
+    let index = changes.value.findIndex((c) => c.type == 'raw' && c.tag == tag);
     if (index != -1) {
         changes.value[index].value = value; 
     } else {
@@ -612,28 +618,76 @@ function onChange(tag: string) {
 /*
     Picard metadata
 */
+// Raw tags that store a number and a total in one value
+const PICARD_COMBINED_TAGS: any = {
+    TRCK: ['tracknumber', 'totaltracks'],
+    TPOS: ['discnumber', 'totaldiscs'],
+    trkn: ['tracknumber', 'totaltracks'],
+    disk: ['discnumber', 'totaldiscs']
+};
+
+// Fields filled by MusicBrainz lookup. Other fields stay as they are.
+const PICARD_LOOKUP_FIELDS = [
+    'title', 'artist', 'album', 'albumartist',
+    'tracknumber', 'totaltracks', 'discnumber', 'totaldiscs',
+    'date', 'originaldate', 'genre', 'label', 'catalognumber', 'barcode',
+    'asin', 'media', 'releasestatus', 'releasetype', 'releasecountry', 'isrc',
+    'musicbrainz_recordingid', 'musicbrainz_trackid', 'musicbrainz_albumid',
+    'musicbrainz_releasegroupid', 'musicbrainz_artistid',
+    'musicbrainz_albumartistid', 'musicbrainz_workid'
+];
+
 function picardValue(id: string) {
     if (!file.value) return '';
     const f = (file.value.picard ?? []).find((x: any) => x.id == id);
     return f ? f.value : '';
 }
 
+function removePicardChange(id: string) {
+    const i = changes.value.findIndex((c) => c.type == 'picard' && c.field == id);
+    if (i != -1) changes.value.splice(i, 1);
+}
+
+// Raw tag edit: update Picard fields and drop their pending changes
+function syncPicardFromRaw(tag: string, value: string | undefined) {
+    if (!file.value || tag == 'UFID') return;
+    const raw = value ?? '';
+    const combined = PICARD_COMBINED_TAGS[tag];
+    const fields = (file.value.picard ?? []).filter((f: any) => f.tag == tag);
+    for (const f of fields) {
+        if (combined) {
+            const parts = raw.split('/');
+            f.value = f.id == combined[0] ? (parts[0] ?? '').trim() : (parts[1] ?? '').trim();
+        } else {
+            f.value = raw;
+        }
+        removePicardChange(f.id);
+    }
+}
+
 function onPicardChange(id: string) {
     if (!file.value) return;
     const f = (file.value.picard ?? []).find((x: any) => x.id == id);
     if (!f) return;
-    const i = changes.value.findIndex((c) => c.type == 'picard' && c.field == id);
-    if (i != -1) changes.value.splice(i, 1);
+    removePicardChange(id);
     changes.value.push({
         type: 'picard',
         field: id,
         value: f.value
     });
     // Keep the raw tag view in sync
-    if (f.tag && f.tag != 'UFID') {
-        if (f.value === '') delete file.value.tags[f.tag];
-        else file.value.tags[f.tag] = f.value;
+    if (!f.tag || f.tag == 'UFID') return;
+    const combined = PICARD_COMBINED_TAGS[f.tag];
+    if (combined) {
+        const number = picardValue(combined[0]);
+        const total = picardValue(combined[1]);
+        const raw = number && total ? `${number}/${total}` : number ? number : total ? `0/${total}` : '';
+        if (raw === '') delete file.value.tags[f.tag];
+        else file.value.tags[f.tag] = raw;
+        return;
     }
+    if (f.value === '') delete file.value.tags[f.tag];
+    else file.value.tags[f.tag] = f.value;
 }
 
 function openPicardLookup() {
@@ -654,7 +708,7 @@ function picardSearch() {
     if (!file.value || picardSearchBusy.value || picardLoadBusy.value) return;
     picardResults.value = [];
     picardSearchBusy.value = true;
-    $1t.send('tagEditorPicardSearch', { path: file.value.path, query: picardQuery.value });
+    $1t.send('tagEditorPicardSearch', { query: picardQuery.value });
 }
 
 function loadPicardResult(r: any) {
@@ -670,13 +724,19 @@ function loadPicardResult(r: any) {
 function applyPicardResult(e: any) {
     if (!file.value) return;
     const fields = e.fields ?? {};
+    // Replace all lookup fields. Fields missing in the result are cleared.
     for (const f of (file.value.picard ?? [])) {
-        if (Object.prototype.hasOwnProperty.call(fields, f.id)) {
-            f.value = fields[f.id] ?? '';
-            onPicardChange(f.id);
-        }
+        if (!PICARD_LOOKUP_FIELDS.includes(f.id)) continue;
+        f.value = Object.prototype.hasOwnProperty.call(fields, f.id) ? (fields[f.id] ?? '') : '';
+        onPicardChange(f.id);
     }
     if (e.cover && e.cover.data) {
+        // Remove the old front cover first (needed for MP4)
+        if ((file.value.images ?? []).some((i: any) => i.kind == 'CoverFront')) {
+            if (!changes.value.some((c) => c.type == 'removePicture' && c.kind == 'CoverFront')) {
+                changes.value.push({ type: 'removePicture', kind: 'CoverFront' });
+            }
+        }
         addAlbumArt({
             mime: e.cover.mime || 'image/jpeg',
             data: e.cover.data,

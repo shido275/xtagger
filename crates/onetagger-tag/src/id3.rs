@@ -554,11 +554,17 @@ impl TagImpl for ID3Tag {
         }
         // ID3v2.3
         if let Some(tag) = self.get_raw("TYER") {
-            return Some(TagDate {
-                year: tag[0].parse().ok()?,
-                month: None,
-                day: None
-            });
+            let year = tag.first()?.trim().parse().ok()?;
+            // TDAT is DDMM
+            let (month, day) = match self.get_raw("TDAT").and_then(|v| v.first().cloned()) {
+                Some(tdat) if tdat.len() == 4 => {
+                    let day = tdat[0..2].parse::<u8>().ok().filter(|d| (1..=31).contains(d));
+                    let month = tdat[2..4].parse::<u8>().ok().filter(|m| (1..=12).contains(m));
+                    (month, day)
+                }
+                _ => (None, None),
+            };
+            return Some(TagDate { year, month, day });
         }
         None
     }

@@ -249,23 +249,6 @@ impl AutotaggerSource for Lrclib {
         }
 
         let synced_only = config.tag_enabled(SupportedTag::SyncedLyrics) && !config.tag_enabled(SupportedTag::UnsyncedLyrics);
-        // Deduplicate records by title + artist, prefer records with synced lyrics
-        let lyrics_score = |r: &LrclibRecord| (r.has_synced() as u8) * 2 + (r.has_plain() as u8);
-        let mut unique: HashMap<(String, String), LrclibRecord> = HashMap::new();
-        for record in records {
-            let title = record.title().trim().to_lowercase();
-            if title.is_empty() {
-                continue;
-            }
-            let key = (title, record.artist_name.clone().unwrap_or_default().trim().to_lowercase());
-            match unique.get(&key) {
-                Some(existing) if lyrics_score(existing) >= lyrics_score(&record) => continue,
-                _ => { unique.insert(key, record); }
-            }
-        }
-        let mut records: Vec<LrclibRecord> = unique.into_values().collect();
-        records.sort_by(|a, b| lyrics_score(b).cmp(&lyrics_score(a)).then(a.title().to_lowercase().cmp(&b.title().to_lowercase())));
-
         let mut tracks: Vec<Track> = vec![];
         let mut records_by_id: HashMap<String, LrclibRecord> = HashMap::new();
         for record in records {

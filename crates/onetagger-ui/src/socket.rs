@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use anyhow::Error;
+use base64::Engine;
 use axum::extract::ws::{WebSocket, Message};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -69,6 +70,8 @@ enum Action {
     TagEditorFolder { path: Option<String>, subdir: Option<String>, recursive: Option<bool>  },
     TagEditorLoad { path: PathBuf },
     TagEditorSave { changes: TagChanges },
+    TagEditorPicardSearch { path: PathBuf, query: Option<String> },
+    TagEditorPicardLoad { release_id: String, recording_id: String, track_id: Option<String> },
 
     RenamerSyntaxHighlight { template: String },
     RenamerAutocomplete { template: String },
@@ -516,6 +519,69 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
             send_socket(websocket, json!({
                 "action": "tagEditorSave"
             })).await.ok();
+        },
+        // Picard style MusicBrainz lookup
+        Action::TagEditorPicardSearch { path, query } => {
+            let query = match query {
+                Some(q) if !q.trim().is_empty() => q.trim().to_string(),
+                _ => {
+                    let file = TagEditor::load_file(&path)?;
+                    let title = file.picard.iter().find(|f| f.id == "title").map(|f| f.value.clone()).unwrap_or_default();
+                    let artist = file.picard.iter().find(|f| f.id == "artist").map(|f| f.value.clone()).unwrap_or_default();
+                    format!("{title} {artist}").trim().to_string()
+                }
+            };
+            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_search(&query)).await;
+            match result {
+                Ok(Ok(results)) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardSearch",
+                        "results": results
+                    })).await.ok();
+                }
+                Ok(Err(e)) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardSearch",
+                        "results": [],
+                        "error": e.to_string()
+                    })).await.ok();
+                }
+                Err(e) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardSearch",
+                        "results": [],
+                        "error": e.to_string()
+                    })).await.ok();
+                }
+            }
+        },
+        Action::TagEditorPicardLoad { release_id, recording_id, track_id } => {
+            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::picard_load(&release_id, &recording_id, track_id.as_deref())).await;
+            match result {
+                Ok(Ok(result)) => {
+                    let cover = result.cover.map(|c| json!({
+                        "mime": c.mime,
+                        "data": base64::engine::general_purpose::STANDARD.encode(c.data)
+                    }));
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardLoad",
+                        "fields": result.fields,
+                        "cover": cover
+                    })).await.ok();
+                }
+                Ok(Err(e)) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardLoad",
+                        "error": e.to_string()
+                    })).await.ok();
+                }
+                Err(e) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorPicardLoad",
+                        "error": e.to_string()
+                    })).await.ok();
+                }
+            }
         },
         // Syntax highlight for renamer
         Action::RenamerSyntaxHighlight { template } => {

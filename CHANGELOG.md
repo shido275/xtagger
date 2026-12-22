@@ -1,3 +1,22 @@
+# 1.8.0
+**(22.12.2026)**
+
+### Auto Tag:
+- Added LRCLIB platform for synced and unsynced lyrics
+- LRCLIB works in Auto Tag, Manual Tag and Quick Tag
+
+### Edit Tags:
+- New Picard metadata panel with Picard tag names for ID3, Vorbis and MP4
+- MusicBrainz lookup in Edit Tags
+- Search MusicBrainz recordings and pick a release
+- Load title, artist, album, dates, genres, label, catalog number, barcode, ISRC and MusicBrainz IDs
+- Load front cover art from the Cover Art Archive
+- New fields: ASIN, script, media, release status, release type, release country, AcoustID, original date, lyrics, composer, lyricist, conductor, key and BPM
+
+### Other:
+- Various bug fixes and improvements
+
+
 # 1.7.0
 **(03.08.2023)**
 

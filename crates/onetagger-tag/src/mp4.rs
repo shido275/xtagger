@@ -116,6 +116,31 @@ impl MP4Tag {
     pub fn remove_all_artworks(&mut self) {
         self.tag.set_artworks(vec![]);
     }
+
+    /// Total number of discs (disk)
+    pub fn get_disc_total(&self) -> Option<u16> {
+        self.tag.total_discs()
+    }
+
+    /// Set track number and total tracks separately (0 means not set)
+    pub fn set_picard_track(&mut self, number: Option<u16>, total: Option<u16>) {
+        match (number, total) {
+            (Some(n), Some(t)) => self.tag.set_track(n, t),
+            (Some(n), None) => self.tag.set_track(n, 0),
+            (None, Some(t)) => self.tag.set_total_tracks(t),
+            (None, None) => self.tag.remove_track(),
+        }
+    }
+
+    /// Set disc number and total discs separately (0 means not set)
+    pub fn set_picard_disc(&mut self, number: Option<u16>, total: Option<u16>) {
+        match (number, total) {
+            (Some(n), Some(t)) => self.tag.set_disc(n, t),
+            (Some(n), None) => self.tag.set_disc(n, 0),
+            (None, Some(t)) => self.tag.set_total_discs(t),
+            (None, None) => self.tag.remove_disc(),
+        }
+    }
 }
 
 impl TagImpl for MP4Tag {

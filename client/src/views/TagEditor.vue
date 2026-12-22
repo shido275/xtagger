@@ -107,6 +107,40 @@
 
             <div v-if='file' class='q-px-md'>
                 <div class='text-center q-py-md text-subtitle2 text-grey-5 monospace'>{{file.filename}}</div>
+
+                <!-- Picard metadata -->
+                <div class='q-mt-md'>
+                    <div class='row items-center justify-between'>
+                        <div class='text-uppercase text-primary text-weight-medium'>
+                            Metadata <span class="text-grey-4 monospace text-caption q-pl-xs">Picard</span>
+                        </div>
+                        <q-btn dense push color='primary' class='rounded-borders q-px-sm q-py-xs text-black text-weight-medium text-caption' label='MusicBrainz Lookup' @click='openPicardLookup'></q-btn>
+                    </div>
+                    <div class='q-mt-sm'>
+                        <template v-for='field in file.picard' :key='"picard-"+field.id'>
+                            <div v-if='field.id == "musicbrainz_recordingid"' class='text-uppercase text-primary text-weight-medium q-mt-md q-mb-xs'>
+                                MusicBrainz IDs
+                            </div>
+                            <div v-if='field.id == "lyrics"' class='q-my-sm'>
+                                <div class='text-body2 text-primary text-weight-medium q-mb-xs'>
+                                    {{field.name}} <span class='text-grey-5 monospace text-caption q-pl-xs'>{{field.id}}</span>
+                                </div>
+                                <q-input v-model='field.value' filled dense type='textarea' class='full-width' @change='onPicardChange(field.id)'></q-input>
+                            </div>
+                            <div v-else class='row q-my-xs items-center'>
+                                <div class='col-4 text-body2 text-primary text-weight-medium q-pr-xs' style='overflow: hidden; text-overflow: ellipsis;'>
+                                    {{field.name}}
+                                    <span class='text-grey-5 monospace text-caption q-pl-xs'>{{field.id}}</span>
+                                </div>
+                                <q-input v-model='field.value' filled dense class='col-8' @change='onPicardChange(field.id)'></q-input>
+                            </div>
+                        </template>
+                    </div>
+                    <q-separator class='q-mx-auto' :style='"max-width: 513px; margin-top: 24px; margin-bottom: 20px;"' inset color="dark"/>
+                    <div class='text-uppercase text-primary text-weight-medium q-mb-sm'>
+                        All tags
+                    </div>
+                </div>
                 <div class='q-mt-md'>
                     <div v-for='(tag, i) in Object.keys(file.tags)' :key='i' class='row q-my-sm'>
                         <div class='col-3 text-body2 text-uppercase text-primary text-weight-medium q-mt-sm q-pr-xs' style='text-overflow: ellipsis; overflow: hidden;'>
@@ -355,6 +389,46 @@
     <!-- Manual Tag -->
     <ManualTag :path='manualTagPath' @exit='loadFile(manualTagPath!); manualTagPath = undefined;'></ManualTag>
 
+    <!-- MusicBrainz lookup (Picard) -->
+    <q-dialog v-model='picardLookupOpen'>
+        <q-card style='min-width: 720px; max-width: 820px;'>
+            <q-card-section>
+                <div class='text-subtitle2 q-mb-xs text-bold text-center text-primary'>MUSICBRAINZ LOOKUP</div>
+                <div class='text-caption text-grey-6 text-center q-mb-md'>Search MusicBrainz and load release metadata, Picard style</div>
+                <div class='row q-col-gutter-sm'>
+                    <q-input class='col-9' dense filled v-model='picardQuery' label='Search MusicBrainz' @keyup.enter='picardSearch'></q-input>
+                    <div class='col-3'>
+                        <q-btn class='full-width' dense push color='primary' :loading='picardSearchBusy' :disable='picardSearchBusy || picardLoadBusy' @click='picardSearch' label='Search'></q-btn>
+                    </div>
+                </div>
+            </q-card-section>
+            <q-card-section style='max-height: 50vh; overflow-y: scroll;' class='q-pt-none'>
+                <q-linear-progress v-if='picardSearchBusy || picardLoadBusy' indeterminate color='primary' class='q-mb-sm'></q-linear-progress>
+                <div v-if='!picardSearchBusy && picardResults.length == 0' class='text-center text-grey-6 q-py-md'>
+                    No results. Change the search text and try again.
+                </div>
+                <q-list v-if='picardResults.length > 0' dense separator>
+                    <q-item v-for='(r, i) in picardResults' :key='i' clickable v-ripple @click='loadPicardResult(r)'>
+                        <q-item-section>
+                            <q-item-label class='text-grey-3 text-weight-medium'>
+                                {{r.title}} <span class='text-grey-5'>— {{r.artist}}</span>
+                            </q-item-label>
+                            <q-item-label caption class='text-grey-5'>
+                                {{r.album}}<span v-if='r.albumArtist'> · {{r.albumArtist}}</span><span v-if='r.releaseType'> · {{r.releaseType}}</span><span v-if='r.trackNumber'> · Track {{r.trackNumber}}<span v-if='r.trackTotal'>/{{r.trackTotal}}</span></span><span v-if='r.discNumber && r.discNumber > 1'> · Disc {{r.discNumber}}</span><span v-if='r.releaseStatus'> · {{r.releaseStatus}}</span>
+                            </q-item-label>
+                        </q-item-section>
+                        <q-item-section side>
+                            <q-icon name='mdi-download' color='primary'></q-icon>
+                        </q-item-section>
+                    </q-item>
+                </q-list>
+            </q-card-section>
+            <q-card-section class='row justify-end'>
+                <q-btn flat color='red' @click='picardLookupOpen = false' label='Close' :disable='picardLoadBusy'></q-btn>
+            </q-card-section>
+        </q-card>
+    </q-dialog>
+
 </div>
 </template>
 
@@ -384,6 +458,11 @@ const addAlbumArtDialog = ref(false);
 const customList = ref($1t.settings.value.tagEditorCustom);
 const id3v24 = ref(false);
 const manualTagPath = ref<string | undefined>(undefined);
+const picardLookupOpen = ref(false);
+const picardQuery = ref('');
+const picardResults = ref<any[]>([]);
+const picardSearchBusy = ref(false);
+const picardLoadBusy = ref(false);
 
 
 function loadFiles(f?: string) {
@@ -528,6 +607,89 @@ function onChange(tag: string) {
             value: value
         });
     }
+}
+
+/*
+    Picard metadata
+*/
+function picardValue(id: string) {
+    if (!file.value) return '';
+    const f = (file.value.picard ?? []).find((x: any) => x.id == id);
+    return f ? f.value : '';
+}
+
+function onPicardChange(id: string) {
+    if (!file.value) return;
+    const f = (file.value.picard ?? []).find((x: any) => x.id == id);
+    if (!f) return;
+    const i = changes.value.findIndex((c) => c.type == 'picard' && c.field == id);
+    if (i != -1) changes.value.splice(i, 1);
+    changes.value.push({
+        type: 'picard',
+        field: id,
+        value: f.value
+    });
+    // Keep the raw tag view in sync
+    if (f.tag && f.tag != 'UFID') {
+        if (f.value === '') delete file.value.tags[f.tag];
+        else file.value.tags[f.tag] = f.value;
+    }
+}
+
+function openPicardLookup() {
+    if (!file.value) return;
+    picardResults.value = [];
+    const title = picardValue('title');
+    const artist = picardValue('artist');
+    const esc = (s: string) => s.replace(/"/g, '\\"');
+    if (title && artist) picardQuery.value = `recording:"${esc(title)}" AND artist:"${esc(artist)}"`;
+    else if (title) picardQuery.value = `recording:"${esc(title)}"`;
+    else picardQuery.value = `${title} ${artist}`.trim();
+    picardLookupOpen.value = true;
+    if (picardQuery.value)
+        picardSearch();
+}
+
+function picardSearch() {
+    if (!file.value || picardSearchBusy.value || picardLoadBusy.value) return;
+    picardResults.value = [];
+    picardSearchBusy.value = true;
+    $1t.send('tagEditorPicardSearch', { path: file.value.path, query: picardQuery.value });
+}
+
+function loadPicardResult(r: any) {
+    if (!file.value || picardLoadBusy.value) return;
+    picardLoadBusy.value = true;
+    $1t.send('tagEditorPicardLoad', {
+        releaseId: r.releaseId,
+        recordingId: r.recordingId,
+        trackId: r.trackId ?? null
+    });
+}
+
+function applyPicardResult(e: any) {
+    if (!file.value) return;
+    const fields = e.fields ?? {};
+    for (const f of (file.value.picard ?? [])) {
+        if (Object.prototype.hasOwnProperty.call(fields, f.id)) {
+            f.value = fields[f.id] ?? '';
+            onPicardChange(f.id);
+        }
+    }
+    if (e.cover && e.cover.data) {
+        addAlbumArt({
+            mime: e.cover.mime || 'image/jpeg',
+            data: e.cover.data,
+            kind: 'CoverFront',
+            description: 'Cover'
+        });
+    }
+    picardLookupOpen.value = false;
+    $q.notify({
+        message: 'MusicBrainz metadata loaded. Click Save to write tags.',
+        timeout: 4000,
+        position: 'top-right'
+    });
 }
 
 /*
@@ -720,6 +882,29 @@ function wsCallback(e: any) {
                 timeout: 4000,
                 position: 'top-right'
             });
+            break;
+        case 'tagEditorPicardSearch':
+            picardSearchBusy.value = false;
+            picardResults.value = e.results ?? [];
+            if (e.error) {
+                $q.notify({
+                    message: 'MusicBrainz search failed: ' + e.error,
+                    timeout: 5000,
+                    position: 'top-right'
+                });
+            }
+            break;
+        case 'tagEditorPicardLoad':
+            picardLoadBusy.value = false;
+            if (e.error) {
+                $q.notify({
+                    message: 'MusicBrainz lookup failed: ' + e.error,
+                    timeout: 5000,
+                    position: 'top-right'
+                });
+                break;
+            }
+            applyPicardResult(e);
             break;
         // Internal callback
         case '_tagEditorSave':

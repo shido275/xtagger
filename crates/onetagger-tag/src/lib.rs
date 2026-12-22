@@ -23,6 +23,8 @@ pub mod mp4;
 #[cfg(feature = "tag")]
 pub mod vorbis;
 #[cfg(feature = "tag")]
+pub mod picard;
+#[cfg(feature = "tag")]
 mod wav;
 
 // Supported extensions
@@ -424,7 +426,10 @@ pub enum TagChange {
 
     #[cfg(feature = "tag")]
     #[serde(rename = "id3Popularimeter")]
-    ID3Popularimeter { popm: id3::ID3Popularimeter }
+    ID3Popularimeter { popm: id3::ID3Popularimeter },
+
+    /// MusicBrainz Picard metadata field change
+    Picard { field: String, value: String }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -483,21 +488,31 @@ impl TagChanges {
         }
 
         let format = tag_wrap.format();
-        let tag = tag_wrap.tag_mut();
-        // Match changes
-        for change in self.changes.clone() {
-            match change {
-                TagChange::Raw {tag: t, value} => tag.set_raw(&t, value, true),
-                TagChange::Rating {value} => tag.set_rating(value, true),
-                TagChange::Genre {value} => tag.set_field(Field::Genre, value, true),
-                TagChange::Remove {tag: t} => tag.remove_raw(&t),
-                TagChange::RemovePicture {kind} => if format != AudioFileFormat::MP4 { tag.remove_art(kind) },
-                TagChange::AddPictureBase64 {kind, description, data, mime} => tag.set_art(kind, &mime, Some(&description), base64::engine::general_purpose::STANDARD.decode(&data)?),
-                _ => {}
+        {
+            let tag = tag_wrap.tag_mut();
+            // Match changes
+            for change in self.changes.clone() {
+                match change {
+                    TagChange::Raw {tag: t, value} => tag.set_raw(&t, value, true),
+                    TagChange::Rating {value} => tag.set_rating(value, true),
+                    TagChange::Genre {value} => tag.set_field(Field::Genre, value, true),
+                    TagChange::Remove {tag: t} => tag.remove_raw(&t),
+                    TagChange::RemovePicture {kind} => if format != AudioFileFormat::MP4 { tag.remove_art(kind) },
+                    TagChange::AddPictureBase64 {kind, description, data, mime} => tag.set_art(kind, &mime, Some(&description), base64::engine::general_purpose::STANDARD.decode(&data)?),
+                    _ => {}
+                }
             }
         }
+        // Picard metadata fields
+        let picard_changes: HashMap<String, String> = self.changes.iter().filter_map(|c| match c {
+            TagChange::Picard { field, value } => Some((field.to_owned(), value.to_owned())),
+            _ => None
+        }).collect();
+        if !picard_changes.is_empty() {
+            picard::apply_fields(&mut tag_wrap, &picard_changes)?;
+        }
         // Save
-        tag.save_file(self.path.as_path())?;
+        tag_wrap.tag_mut().save_file(self.path.as_path())?;
 
         Ok(tag_wrap)
     }

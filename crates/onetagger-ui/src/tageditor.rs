@@ -8,6 +8,7 @@ use image::{GenericImageView, ImageReader};
 
 use onetagger_tag::{AudioFileFormat, CoverType, Picture, Tag};
 use onetagger_tag::id3::{ID3Comment, ID3Popularimeter};
+use onetagger_tag::picard::{read_fields, PicardField};
 
 pub struct TagEditor {}
 
@@ -37,7 +38,8 @@ impl TagEditor {
             format: tag_wrap.format(),
             path: path.as_ref().to_owned(),
             images,
-            id3: id3_binary
+            id3: id3_binary,
+            picard: read_fields(&tag_wrap)
         })
     }
 
@@ -70,7 +72,8 @@ pub struct TagEditorFile {
     pub format: AudioFileFormat,
     pub path: PathBuf,
     pub images: Vec<TagEditorImage>,
-    pub id3: Option<ID3Binary>
+    pub id3: Option<ID3Binary>,
+    pub picard: Vec<PicardField>
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

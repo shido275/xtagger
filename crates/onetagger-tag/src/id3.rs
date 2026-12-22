@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use anyhow::Error;
 use std::path::Path;
 use id3::{Version, Tag, Timestamp, Content, TagLike, Encoder, Frame, Encoding};
-use id3::frame::{Picture, PictureType, Comment, Lyrics, Popularimeter, ExtendedText, SynchronisedLyrics, TimestampFormat, SynchronisedLyricsType};
+use id3::frame::{Picture, PictureType, Comment, Lyrics, Popularimeter, ExtendedText, SynchronisedLyrics, TimestampFormat, SynchronisedLyricsType, UniqueFileIdentifier};
 use serde::{Serialize, Deserialize};
 use crate::{TagDate, CoverType, Field, TagImpl};
 
@@ -173,6 +173,41 @@ impl ID3Tag {
         self.tag.remove("POPM");
         let popularimeter: Popularimeter = popm.clone().into();
         self.tag.add_frame(popularimeter);
+    }
+
+    /// Total number of discs (TPOS)
+    pub fn get_disc_total(&self) -> Option<u32> {
+        self.tag.total_discs()
+    }
+
+    /// MusicBrainz recording ID stored in UFID frame (same as Picard)
+    pub fn get_musicbrainz_recording_id(&self) -> Option<String> {
+        self.tag.unique_file_identifiers()
+            .find(|u| u.owner_identifier == "http://musicbrainz.org")
+            .map(|u| String::from_utf8_lossy(&u.identifier).to_string())
+    }
+
+    /// Set or remove MusicBrainz recording ID in UFID frame
+    pub fn set_musicbrainz_recording_id(&mut self, value: Option<&str>) {
+        // Keep UFID frames owned by others
+        let others: Vec<Frame> = self.tag.frames()
+            .filter(|f| f.id() == "UFID")
+            .filter(|f| f.content().unique_file_identifier().map(|u| u.owner_identifier != "http://musicbrainz.org").unwrap_or(false))
+            .cloned()
+            .collect();
+        self.tag.remove("UFID");
+        for frame in others {
+            self.tag.add_frame(frame);
+        }
+        if let Some(value) = value {
+            let value = value.trim();
+            if !value.is_empty() {
+                self.tag.add_frame(Frame::with_content("UFID", Content::UniqueFileIdentifier(UniqueFileIdentifier {
+                    owner_identifier: "http://musicbrainz.org".to_string(),
+                    identifier: value.as_bytes().to_vec(),
+                })));
+            }
+        }
     }
 
     // Convert between different cover/picture types
@@ -392,12 +427,13 @@ impl TagImpl for ID3Tag {
 
     // Set/Get by tag
     fn set_raw(&mut self, tag: &str, value: Vec<String>, overwrite: bool) {
-        // TXXX
-        if tag.len() != 4 {
+        // TXXX (ASIN is a TXXX description, but also 4 characters long)
+        if tag.len() != 4 || tag.eq_ignore_ascii_case("ASIN") {
             if overwrite || self.get_raw(tag).is_none() {
+                // Replace existing TXXX with same description
+                self.tag.remove_extended_text(Some(tag), None);
                 // Remove if empty
                 if value.is_empty() {
-                    self.tag.remove_extended_text(Some(tag), None);
                     return;
                 }
                 self.tag.add_frame(ExtendedText {
@@ -458,7 +494,7 @@ impl TagImpl for ID3Tag {
     // Get raw TEXT field
     fn get_raw(&self, tag: &str) -> Option<Vec<String>> {
         // Custom tag (TXXX)
-        if tag.len() != 4 {
+        if tag.len() != 4 || tag.eq_ignore_ascii_case("ASIN") {
             if let Some(t) = self.tag.extended_texts().find(|t| t.description == tag) {
                 return Some(vec![t.value.to_string()]);
             }
@@ -500,7 +536,7 @@ impl TagImpl for ID3Tag {
 
     fn remove_raw(&mut self, tag: &str) {
         // TXXX
-        if tag.len() != 4 {
+        if tag.len() != 4 || tag.eq_ignore_ascii_case("ASIN") {
             self.tag.remove_extended_text(Some(tag), None);
             return;
         }

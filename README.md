@@ -39,15 +39,60 @@ The Edit Tags panel uses Picard tag names and a MusicBrainz lookup. It is not a 
 
 ## Installing
 
-You can download the latest binaries from [releases](https://github.com/shido275/xtagger/releases).
+Every release on the [releases page](https://github.com/shido275/xtagger/releases) carries the same app for each platform:
 
-If a release has no files, get the build artifacts from the [Build workflow](https://github.com/shido275/xtagger/actions/workflows/build.yml) or build from source.
+| Platform | Download |
+| --- | --- |
+| Windows | `XTagger-Setup-<version>.exe` installer, `XTagger-<version>-windows-x64-portable.exe`, `XTagger-<version>-windows-x64-cli.exe` |
+| macOS | `XTagger-<version>-universal.dmg` (Intel and Apple silicon), `XTagger-<version>-macos-universal-cli.zip` |
+| Linux | `XTagger-<version>-amd64.deb`, `XTagger-<version>-x86_64.rpm`, `XTagger-<version>-x86_64.AppImage`, `XTagger-<version>-x86_64.flatpak`, `XTagger-<version>-linux-x86_64.tar.gz` |
+| Android | `XTagger-<version>.apk`, `XTagger-<version>.aab` |
+| iOS | `XTagger-<version>-unsigned.ipa` |
+
+`SHA256SUMS.txt` sits beside every download. If a release has no files, get the build artifacts from the workflows or build from source.
 
 ## Notes for OneTagger users
 
 - XTagger uses its own app data folder, settings file and log file (`xtagger.log`).
 - To keep your OneTagger settings and custom platforms, copy `settings.json` and the `platforms` folder from the OneTagger data folder to the XTagger data folder. You can find the XTagger data folder in the app under **Dev Tools > Data Directory**.
 - The `1T_TAGGEDDATE` tag and the custom platform format stay compatible with OneTagger.
+
+## Mobile app
+
+The Android and iOS builds are [Capacitor](https://capacitorjs.com) shells around the same XTagger web UI. XTagger tags files on the computer that runs the Rust server, so the mobile app connects to an XTagger server on your local network:
+
+```
+xtagger --expose              # desktop app, server on 0.0.0.0:36913
+xtagger-cli server --expose   # command line server
+```
+
+Install the APK (or sideload the unsigned IPA with Sideloadly or AltStore on iOS), open the app on the phone, enter the computer's address (for example `http://192.168.1.20:36913`) and press **Connect**. Both devices must be on the same network. The server button in the header changes the address later.
+
+- Android release builds use the upload key from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` when they are set. Without them the APK and AAB are signed with the Android debug key, so they still install.
+- The iOS `.ipa` is unsigned; sign it with your own Apple ID before installing.
+
+## Cutting a release
+
+The codephrase for a release is **`giv it`**. When it appears, cut the next version in order and publish it. Do not ask which number comes next. The version ladder matches the author's Flowstate project: the last digit goes up by one, carries into the minor at ten, and carries into the major after `9.9.9`.
+
+| Current | Next |
+| --- | --- |
+| `1.9.0` | `1.9.1` |
+| `1.9.9` | `2.0.0` |
+
+`node scripts/next-version.js` prints what the ladder produces from `client/package.json`; `node scripts/set-version.js next` writes it into `client/package.json`, the three `Cargo.toml` files, `Cargo.lock` and `assets/installer.nsi`. A release is the tag push:
+
+```sh
+node scripts/set-version.js next
+# update CHANGELOG.md
+git commit -am "Release $(node scripts/next-version.js --current)"
+git tag "v$(node scripts/next-version.js --current)"
+git push origin master --tags
+```
+
+The tag run of `.github/workflows/release.yml` publishes one GitHub release titled `v<version>` with `XTagger-Setup-<version>.exe`, the portable Windows app and CLI, `XTagger-<version>-universal.dmg`, the macOS CLI zip, `XTagger-<version>-amd64.deb`, `XTagger-<version>-x86_64.rpm`, `XTagger-<version>-x86_64.AppImage`, `XTagger-<version>-x86_64.flatpak`, `XTagger-<version>-linux-x86_64.tar.gz`, `XTagger-<version>.apk`, `XTagger-<version>.aab`, `XTagger-<version>-unsigned.ipa` and `SHA256SUMS.txt`.
+
+A manual run of `release.yml` (`workflow_dispatch`) builds all jobs and keeps them as run artifacts without publishing or creating a release.
 
 ## Credits
 

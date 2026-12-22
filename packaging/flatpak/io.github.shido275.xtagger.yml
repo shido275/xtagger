@@ -1,0 +1,36 @@
+# Flatpak bundle of XTagger. The desktop binary and CLI are built by the release
+# workflow on Ubuntu 22.04 and copied into the GNOME runtime, which carries
+# WebKitGTK 4.1, libsoup 3 and GTK 3.
+app-id: io.github.shido275.xtagger
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: xtagger
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Music libraries live in the home folder or on mounted drives.
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+modules:
+  - name: xtagger
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 xtagger /app/bin/xtagger
+      - install -Dm755 xtagger-cli /app/bin/xtagger-cli
+      - install -Dm644 io.github.shido275.xtagger.desktop /app/share/applications/io.github.shido275.xtagger.desktop
+      - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/io.github.shido275.xtagger.png
+    sources:
+      - type: file
+        path: ../../dist/xtagger
+      - type: file
+        path: ../../dist/xtagger-cli
+      - type: file
+        path: ../linux/io.github.shido275.xtagger.desktop
+      - type: file
+        path: ../../client/src/assets/icon.png

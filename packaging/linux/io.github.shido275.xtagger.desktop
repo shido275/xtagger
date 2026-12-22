@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=XTagger
+Comment=Cross-platform music tagger for DJs. A fork of OneTagger.
+Exec=xtagger %F
+Icon=io.github.shido275.xtagger
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;
+StartupWMClass=xtagger
+Keywords=music;tag;tagger;mp3;flac;

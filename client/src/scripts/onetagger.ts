@@ -49,32 +49,36 @@ class OneTagger {
 
         // WS connection promise
         this.wsPromise = new Promise((res) => this.wsPromiseResolve = res);
-        // Setup WS connection
-        this.ws = new WebSocket(wsUrl());
-        this.ws.addEventListener('error', (e) => this.onError(e ?? 'Websocket error!'));
-        this.ws.addEventListener('close', (_) => this.onError('WebSocket closed!'));
-        this.ws.addEventListener('open', (_) => {
-            // Resolve connection promise
-            if (this.wsPromiseResolve) {
-                this.wsPromiseResolve(null);
-                this.wsPromiseResolve = undefined;
-            }
+        // Setup WS connection. The mobile app has no server until one is set, so
+        // it skips the connection and App.vue shows the connect screen.
+        const serverUrl = wsUrl();
+        if (serverUrl) {
+            this.ws = new WebSocket(serverUrl);
+            this.ws.addEventListener('error', (e) => this.onError(e ?? 'Websocket error!'));
+            this.ws.addEventListener('close', (_) => this.onError('WebSocket closed!'));
+            this.ws.addEventListener('open', (_) => {
+                // Resolve connection promise
+                if (this.wsPromiseResolve) {
+                    this.wsPromiseResolve(null);
+                    this.wsPromiseResolve = undefined;
+                }
 
-            // Load initial data
-            this.send('loadSettings');
-            setTimeout(() => {
-                this.send('init');
-                this.send('spotifyAuthorized');
-                // Load platforms
-                setTimeout(() => this.loadPlatforms(), 25);
-            }, 100);
-        });
-        this.ws.addEventListener('message', (event) => {
-            // Parse incoming message
-            let json = JSON.parse(event.data);
-            if (!json.action) return;
-            this.incomingEvent(json);
-        });
+                // Load initial data
+                this.send('loadSettings');
+                setTimeout(() => {
+                    this.send('init');
+                    this.send('spotifyAuthorized');
+                    // Load platforms
+                    setTimeout(() => this.loadPlatforms(), 25);
+                }, 100);
+            });
+            this.ws.addEventListener('message', (event) => {
+                // Parse incoming message
+                let json = JSON.parse(event.data);
+                if (!json.action) return;
+                this.incomingEvent(json);
+            });
+        }
 
         // Keybinds
         document.addEventListener('keydown', (e) => {

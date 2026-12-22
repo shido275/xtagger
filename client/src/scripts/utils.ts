@@ -1,10 +1,44 @@
-// Returns the WebSocket server URL
+import { Capacitor } from '@capacitor/core';
+
+// True when XTagger runs inside the Capacitor shell (Android or iOS).
+const NATIVE = Capacitor.isNativePlatform();
+
+function isNative(): boolean {
+    return NATIVE;
+}
+
+// Server address saved by the mobile app. Empty on desktop and browser builds.
+function getServerUrl(): string {
+    try {
+        return localStorage.getItem('xtagger.serverUrl') ?? '';
+    } catch (e) {
+        return '';
+    }
+}
+
+// Adds http:// when missing and removes trailing slashes.
+function normalizeServerUrl(url: string): string {
+    let out = url.trim();
+    if (out && !/^https?:\/\//i.test(out)) out = `http://${out}`;
+    return out.replace(/\/+$/, '');
+}
+
+function setServerUrl(url: string) {
+    localStorage.setItem('xtagger.serverUrl', normalizeServerUrl(url));
+}
+
+// Returns the WebSocket server URL (empty on mobile until a server is set)
 function wsUrl(): string {
+    if (NATIVE) {
+        const base = getServerUrl();
+        return base ? `${base.replace(/^http/i, 'ws')}/ws` : '';
+    }
     return import.meta.env.DEV ? `ws://${window.location.hostname}:36913/ws` : `ws://${window.location.host}/ws`;
 }
 
 // Returns the HTTP server URL
 function httpUrl(): string {
+    if (NATIVE) return getServerUrl();
     return import.meta.env.DEV ? `http://${window.location.hostname}:36913` : `${window.location.origin}`;
 }
 
@@ -116,4 +150,4 @@ interface RustDuration {
 }
 
 export type { Playlist, RustDuration };
-export { wsUrl, httpUrl, spotifyUrl, Separators, FrameName, Keybind, Spotify };
+export { wsUrl, httpUrl, spotifyUrl, Separators, FrameName, Keybind, Spotify, isNative, getServerUrl, setServerUrl, normalizeServerUrl };

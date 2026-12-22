@@ -1,3 +1,16 @@
+# Unreleased
+
+### Release and packaging:
+- Added the Release workflow (`.github/workflows/release.yml`): a `v*` tag builds the Windows installer, macOS DMG, Linux packages (deb, rpm, AppImage, flatpak, tar.gz), Android APK and AAB, an unsigned iOS IPA and `SHA256SUMS.txt`, and attaches them to one GitHub release
+- Added Flowstate-style version numbering (`scripts/next-version.js`, `scripts/set-version.js`): releases move 1.9.0 -> v1.9.1, v1.9.2 ... and carry at ten (1.9.9 -> 2.0.0)
+- Added the `giv it` codephrase release flow (see README and AGENTS.md)
+
+### Mobile:
+- Added Android and iOS apps with Capacitor
+- The mobile app connects to an XTagger server on the local network (`xtagger --expose` or `xtagger-cli server --expose`)
+- Added a server button and a first-start connect screen to the mobile app
+
+
 # 1.9.0
 **(22.12.2026)**
 

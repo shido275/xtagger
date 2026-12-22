@@ -1,6 +1,25 @@
 <template>
     <div>
-        <q-layout view="hHh lpR fFf" class="bg-background">
+        <!-- Mobile: pick the XTagger server on first start -->
+        <div v-if="needsServer" class="connect-screen row justify-center items-center">
+            <q-card class="connect-card bg-dark q-pa-lg">
+                <div class="row items-center justify-center q-mb-md">
+                    <img src="./assets/icon.png" height="64" />
+                    <LogoText class="q-ml-sm"></LogoText>
+                </div>
+                <div class="text-h6 text-center q-mb-sm">Connect to your XTagger server</div>
+                <div class="text-body2 text-grey-5 q-mb-md">
+                    Start XTagger on your computer with <code>xtagger --expose</code> (or
+                    <code>xtagger-cli server --expose</code>), then enter the computer's address here.
+                    Both devices must be on the same network.
+                </div>
+                <q-input filled v-model="serverInput" label="Server address" placeholder="http://192.168.1.20:36913" @keyup.enter="saveServer" />
+                <div v-if="serverError" class="text-negative q-mt-sm">{{ serverError }}</div>
+                <q-btn class="full-width q-mt-md" color="primary" text-color="black" label="Connect" @click="saveServer"></q-btn>
+            </q-card>
+        </div>
+
+        <q-layout v-if="!needsServer" view="hHh lpR fFf" class="bg-background">
             <!-- Header -->
             <q-header class="bg-darker text-white" height-hint="98">
                 <q-toolbar class="row justify-between">
@@ -24,6 +43,7 @@
 
                     <!-- Settings -->
                     <div class="col-2 row justify-end items-center">
+                        <q-btn v-if="native" flat round dense icon="mdi-lan-connect" @click="openServerDialog"></q-btn>
                         <q-btn flat round dense icon="mdi-cog" @click="settings = true" ></q-btn>
                     </div>
                 </q-toolbar>
@@ -109,6 +129,19 @@
             </q-card>
         </q-dialog>
 
+        <!-- Mobile server dialog -->
+        <q-dialog v-model="serverDialog">
+            <q-card class="bg-dark q-pa-md" style="min-width: 320px; max-width: 92vw">
+                <div class="text-h6 q-mb-sm">Server</div>
+                <q-input filled dense v-model="serverInput" label="Server address" placeholder="http://192.168.1.20:36913" @keyup.enter="saveServer" />
+                <div v-if="serverError" class="text-negative q-mt-sm">{{ serverError }}</div>
+                <div class="row justify-end q-mt-md q-gutter-sm">
+                    <q-btn flat label="Cancel" v-close-popup></q-btn>
+                    <q-btn color="primary" text-color="black" label="Save and reload" @click="saveServer"></q-btn>
+                </div>
+            </q-card>
+        </q-dialog>
+
         <!-- Folder browser dialog -->
         <q-dialog v-model='$1t.folderBrowser.value.open'>
             <FolderBrowser v-if='$1t.folderBrowser.value.open' :base='$1t.folderBrowser.value.basePath'></FolderBrowser>
@@ -124,6 +157,7 @@ import { useQuasar } from 'quasar';
 import {computed, onMounted, onUpdated, ref, watch} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get1t } from "./scripts/onetagger.js";
+import { getServerUrl, isNative, normalizeServerUrl, setServerUrl } from "./scripts/utils.js";
 
 import HelpButton from './components/HelpButton.vue';
 import Settings from './components/Settings.vue';
@@ -146,6 +180,13 @@ const settings = ref(false);
 const sizeDialog = ref(false);
 const update = ref<undefined | { url: string, version: string, changelog: string }>(undefined);
 const updateDialog = ref(false);
+
+// Mobile: the app needs an XTagger server on the local network
+const native = isNative();
+const needsServer = ref(native && !getServerUrl());
+const serverDialog = ref(false);
+const serverInput = ref(getServerUrl());
+const serverError = ref("");
 
 // Hide/Show footer and drawer
 function hideSide() {
@@ -179,6 +220,24 @@ function audioFeatures() {
 /// Check if is on route
 function isRoute(route: string) {
     return router.currentRoute.value.path.includes(route);
+}
+
+/// Open the server dialog (mobile)
+function openServerDialog() {
+    serverInput.value = getServerUrl();
+    serverError.value = "";
+    serverDialog.value = true;
+}
+
+/// Save the server address and reload (mobile)
+function saveServer() {
+    const url = normalizeServerUrl(serverInput.value);
+    if (!/^https?:\/\/[^\s/]+/i.test(url)) {
+        serverError.value = "Enter an address like http://192.168.1.20:36913";
+        return;
+    }
+    setServerUrl(url);
+    window.location.reload();
 }
 
 /// Turn simple GitHub release Markdown into plain text
@@ -254,7 +313,7 @@ onMounted(() => {
         // Fix waveform
         setWaveformWidth();
         
-        if (window.innerHeight < 550 || window.innerWidth < 1200) {
+        if (!native && (window.innerHeight < 550 || window.innerWidth < 1200)) {
             sizeDialog.value = true;
         } else {
             sizeDialog.value = false;
@@ -297,6 +356,17 @@ onUpdated(() => {
 </script>
 
 <style lang='scss'>
+.connect-screen {
+    min-height: 100vh;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.connect-card {
+    width: 100%;
+    max-width: 440px;
+}
+
 .content {
     overflow-y: auto !important;
     height: calc(100vh);

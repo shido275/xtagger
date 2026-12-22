@@ -1,0 +1,85 @@
+apply plugin: 'com.android.application'
+
+// The version lives in package.json, not here. versionCode is the same fold the
+// iOS job uses: major*10000 + minor*100 + patch (1.9.0 -> 10900), so Android
+// accepts each release as an upgrade over the last one. The release workflow
+// passes -PversionName and -PversionCode; local builds read package.json.
+def pkgVersion = new groovy.json.JsonSlurper().parseText(rootProject.file('../package.json').text).version
+def pkgParts = pkgVersion.tokenize('.').collect { it.toInteger() }
+def apkVersionName = (project.findProperty('versionName') ?: pkgVersion).toString()
+def apkVersionCode = (project.findProperty('versionCode') ?: (pkgParts[0] * 10000 + pkgParts[1] * 100 + pkgParts[2])).toString().toInteger()
+
+// Release builds are signed with the upload key when the release workflow passes
+// one (from the ANDROID_KEYSTORE_* secrets); without a key the debug key signs
+// the release build so the APK still installs.
+def signingStore = project.findProperty('xtaggerStoreFile') ?: System.getenv('ANDROID_KEYSTORE_FILE')
+def signingStorePassword = project.findProperty('xtaggerStorePassword') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def signingAlias = project.findProperty('xtaggerKeyAlias') ?: System.getenv('ANDROID_KEY_ALIAS')
+def signingKeyPassword = project.findProperty('xtaggerKeyPassword') ?: System.getenv('ANDROID_KEY_PASSWORD')
+def signingStoreType = System.getenv('ANDROID_KEYSTORE_TYPE') ?: 'PKCS12'
+def hasSigningKey = signingStore && signingStorePassword && signingAlias
+
+android {
+    namespace = "io.github.shido275.xtagger"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "io.github.shido275.xtagger"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode apkVersionCode
+        versionName apkVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (hasSigningKey) {
+                storeFile file(signingStore)
+                storePassword signingStorePassword
+                keyAlias signingAlias
+                keyPassword signingKeyPassword ?: signingStorePassword
+                storeType signingStoreType
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig hasSigningKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Entry point of the XTagger AppImage.
+# linuxdeploy wraps this file and sets PATH, LD_LIBRARY_PATH and the GTK hooks
+# before it runs.
+set -e
+HERE="$(dirname "$(readlink -f "$0")")"
+# build-appimage.sh rewrites /usr paths in libwebkit2gtk to ././, so WebKit
+# looks for its helper processes relative to usr/ inside the image.
+cd "$HERE/usr"
+# Use only the bundled GIO modules: the host's can need a newer GLib.
+export GIO_MODULE_DIR="$HERE/usr/lib/gio/modules"
+unset GIO_EXTRA_MODULES
+export WEBKIT_DISABLE_COMPOSITING_MODE=1
+exec "$HERE/usr/bin/xtagger" "$@"

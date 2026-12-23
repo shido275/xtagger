@@ -20,7 +20,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 
 /**
- * Bridge to the built-in XTagger engine (crates/onetagger-mobile).
+ * Bridge to the built-in XTagger engine (crates/onetagger-mobile-android).
  * Standalone mode runs the full engine on 127.0.0.1 inside the app process.
  */
 @CapacitorPlugin(name = "XTaggerEngine")
@@ -29,7 +29,7 @@ public class XTaggerEnginePlugin extends Plugin {
         System.loadLibrary("xtagger_engine");
     }
 
-    // Rust: crates/onetagger-mobile/src/lib.rs
+    // Rust: crates/onetagger-mobile-android/src/lib.rs
     private native int nativeStart(String dataDir, String musicDir);
 
     @PluginMethod

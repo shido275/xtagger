@@ -1,7 +1,7 @@
 import UIKit
 import Capacitor
 
-// Built-in engine: crates/onetagger-mobile/src/lib.rs
+// Built-in engine: crates/onetagger-mobile/src/lib.rs and crates/onetagger-mobile-ios/src/lib.rs
 @_silgen_name("xtagger_engine_start")
 private func xtagger_engine_start(_ dataDir: UnsafePointer<CChar>?, _ musicDir: UnsafePointer<CChar>?) -> Int32
 

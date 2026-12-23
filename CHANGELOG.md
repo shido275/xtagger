@@ -8,7 +8,7 @@
 - Links open in the system browser and audio plays in the app on phones
 
 ### Engine:
-- Added `crates/onetagger-mobile`, the built-in engine library for Android (JNI) and iOS (C)
+- Added `crates/onetagger-mobile` (engine core) with `crates/onetagger-mobile-android` (JNI library) and `crates/onetagger-mobile-ios` (C library) wrappers
 - Added `onetagger_ui::start_in_background` to start the server on 127.0.0.1 on a chosen port
 - On phones the folder browser starts in the app's music folder, and the folder tree stops at folders the app cannot read
 - The audio player no longer crashes when there is no audio output

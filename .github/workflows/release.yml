@@ -279,8 +279,14 @@ jobs:
 
   macos:
     name: macOS
-    needs: prepare
-    if: always() && !cancelled() && needs.prepare.result == 'success'
+    # The macOS runner is requested only after the Linux packages have
+    # published. GitHub hands it out late or cancels the job after 15 minutes
+    # when the macOS pool is full; asking late keeps a cancelled macOS job from
+    # holding up Linux, and mirrors the Flowstate ordering that gets a runner.
+    needs: [prepare, linux]
+    if: >-
+      always() && !cancelled() && needs.prepare.result == 'success' &&
+      needs.linux.result == 'success'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -344,11 +350,11 @@ jobs:
   ios:
     name: iOS
     # The repository gets one macOS runner, so iOS queues behind the DMG job
-    # instead of asking for a second runner at the same time.
+    # instead of asking for a second runner at the same time. It still runs if
+    # the DMG job fails or its runner request is cancelled, so a capacity blip
+    # never costs the IPA as well.
     needs: [prepare, macos]
-    if: >-
-      always() && !cancelled() && needs.prepare.result == 'success' &&
-      needs.macos.result != 'cancelled'
+    if: always() && !cancelled() && needs.prepare.result == 'success'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

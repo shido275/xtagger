@@ -1,9 +1,17 @@
 #!/bin/sh
 # Entry point of the XTagger AppImage.
-# linuxdeploy wraps this file and sets PATH, LD_LIBRARY_PATH and the GTK hooks
-# before it runs.
+#
+# linuxdeploy installs this file as AppDir/AppRun in place of its own launcher,
+# so it sets the bundled library path and sources the plugin hooks itself.
 set -e
 HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="$HERE"
+export PATH="$HERE/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# linuxdeploy-plugin-gtk writes the GTK, GDK and GSettings paths into these.
+for hook in "$HERE"/apprun-hooks/*.sh; do
+  [ -f "$hook" ] && . "$hook"
+done
 # build-appimage.sh rewrites /usr paths in libwebkit2gtk to ././, so WebKit
 # looks for its helper processes relative to usr/ inside the image.
 cd "$HERE/usr"

@@ -12,6 +12,7 @@ OUT="$(mkdir -p "$(dirname "$2")" && realpath "$2")"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DESKTOP="$ROOT/packaging/linux/io.github.shido275.xtagger.desktop"
 ICON="$ROOT/client/src/assets/icon.png"
+ICON_NAME="io.github.shido275.xtagger.png"
 APPRUN="$ROOT/packaging/linux/AppRun"
 ARCH="$(uname -m)"
 TRIPLET="$ARCH-linux-gnu"
@@ -72,12 +73,17 @@ install -Dm755 "/usr/lib/$TRIPLET/gio/modules/libgiognutls.so" \
   "$APPDIR/usr/lib/gio/modules/libgiognutls.so"
 
 echo "==> Deploying libraries with linuxdeploy"
+# linuxdeploy names the installed icon after this file. The name must match the
+# Icon= entry of the desktop file, or linuxdeploy stops with "Could not find
+# suitable icon".
+install -Dm644 "$ICON" "$WORK/$ICON_NAME"
 DEPLOY_GTK_VERSION=3 linuxdeploy \
   --appdir "$APPDIR" \
   --executable "$APPDIR/usr/bin/xtagger" \
   --desktop-file "$DESKTOP" \
-  --icon-file "$ICON" \
+  --icon-file "$WORK/$ICON_NAME" \
   --custom-apprun "$APPRUN" \
+  --library="$APPDIR/usr/lib/gio/modules/libgiognutls.so" \
   --plugin gtk
 
 echo "==> Patching the WebKit helpers"

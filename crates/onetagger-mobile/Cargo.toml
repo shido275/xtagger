@@ -2,16 +2,9 @@
 name = "onetagger-mobile"
 version = "0.1.0"
 edition = "2021"
-description = "Built-in XTagger engine for the Android and iOS app"
-
-[lib]
-name = "xtagger_engine"
-crate-type = ["cdylib", "staticlib", "rlib"]
+description = "Built-in XTagger engine core for the Android and iOS app"
 
 [dependencies]
 log = "0.4"
 onetagger-shared = { path = "../onetagger-shared" }
 onetagger-ui = { path = "../onetagger-ui" }
-
-[target.'cfg(target_os = "android")'.dependencies]
-jni = "0.21"

@@ -1,0 +1,13 @@
+[package]
+name = "onetagger-mobile-ios"
+version = "0.1.0"
+edition = "2021"
+description = "iOS static library for the XTagger built-in engine"
+
+[lib]
+name = "xtagger_engine_ios"
+crate-type = ["staticlib"]
+
+[dependencies]
+log = "0.4"
+onetagger-mobile = { path = "../onetagger-mobile" }

@@ -513,19 +513,20 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
                 context.spotify = Some(spotify);
             // Authorize new
             } else {
-                let (auth_url, client) = Spotify::generate_auth_url(&client_id, &client_secret)?;
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-                webbrowser::open(&auth_url)?;
+                {
+                    let (auth_url, client) = Spotify::generate_auth_url(&client_id, &client_secret)?;
+                    webbrowser::open(&auth_url)?;
+                    let spotify = tokio::task::spawn_blocking(move || {
+                        Spotify::auth_server(client)
+                    }).await??;
+                    context.spotify = Some(spotify);
+                }
                 // The login callback comes back to this machine's browser, which does not work from the app.
                 #[cfg(any(target_os = "android", target_os = "ios"))]
                 {
-                    let _ = (auth_url, client);
                     return Err(anyhow!("Spotify login works in server mode only. Connect the app to an XTagger server to use it."));
                 }
-                let spotify = tokio::task::spawn_blocking(move || {
-                    Spotify::auth_server(client)
-                }).await??;
-                context.spotify = Some(spotify);
             }
             send_socket(websocket, json!({
                 "action": "spotifyAuthorized",

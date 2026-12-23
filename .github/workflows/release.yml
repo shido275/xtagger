@@ -151,8 +151,10 @@ jobs:
       - name: Build the built-in engine for Android
         run: |
           set -euo pipefail
-          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile)
-          cargo ndk -P 24 -t arm64-v8a -t x86_64 -o client/android/app/src/main/jniLibs build --release --locked -p onetagger-mobile
+          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile-android)
+          cargo ndk -P 24 -t arm64-v8a -t x86_64 -o client/android/app/src/main/jniLibs build --release --locked -p onetagger-mobile-android
+          # cargo-ndk also copies the unused titlecase cdylib; keep only the engine library
+          rm -f client/android/app/src/main/jniLibs/*/libtitlecase.so
           ls -lh client/android/app/src/main/jniLibs/*/libxtagger_engine.so
       - name: Unpack the signing key if the repository has one
         env:
@@ -441,12 +443,15 @@ jobs:
           pnpm run build
           npx cap sync ios
       - name: Build the built-in engine for iOS
+        env:
+          # Match the Xcode project target so Rust and C code agree on the minimum iOS version
+          IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         run: |
           set -euo pipefail
-          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile)
-          cargo build --release --locked --target aarch64-apple-ios -p onetagger-mobile
+          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile-ios)
+          cargo build --release --locked --target aarch64-apple-ios -p onetagger-mobile-ios
           mkdir -p client/ios/libs
-          cp target/aarch64-apple-ios/release/libxtagger_engine.a client/ios/libs/libxtagger_engine.a
+          cp target/aarch64-apple-ios/release/libxtagger_engine_ios.a client/ios/libs/libxtagger_engine.a
           nm -gU client/ios/libs/libxtagger_engine.a > ios-engine-symbols.txt
           grep -q '_xtagger_engine_start' ios-engine-symbols.txt
           ls -lh client/ios/libs/libxtagger_engine.a

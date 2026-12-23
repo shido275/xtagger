@@ -12,7 +12,9 @@ members = [
     "crates/onetagger-autotag",
     "crates/onetagger-playlist",
     "crates/onetagger-platforms",
-    "crates/onetagger-mobile"
+    "crates/onetagger-mobile",
+    "crates/onetagger-mobile-android",
+    "crates/onetagger-mobile-ios"
 ]
 
 # Workaround for MacOS

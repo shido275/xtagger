@@ -1,4 +1,5 @@
-# Unreleased
+# 1.9.1
+**(23.12.2026)**
 
 ### Release and packaging:
 - Added the Release workflow (`.github/workflows/release.yml`): a `v*` tag builds the Windows installer, macOS DMG, Linux packages (deb, rpm, AppImage, flatpak, tar.gz), Android APK and AAB, an unsigned iOS IPA and `SHA256SUMS.txt`, and attaches them to one GitHub release

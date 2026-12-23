@@ -452,8 +452,9 @@ jobs:
           cargo build --release --locked --target aarch64-apple-ios -p onetagger-mobile-ios
           mkdir -p client/ios/libs
           cp target/aarch64-apple-ios/release/libxtagger_engine_ios.a client/ios/libs/libxtagger_engine.a
-          nm -gU client/ios/libs/libxtagger_engine.a > ios-engine-symbols.txt
-          grep -q '_xtagger_engine_start' ios-engine-symbols.txt
+          # Apple nm cannot read the newer LLVM objects in the archive; check the symbol name directly
+          LC_ALL=C grep -a -q '_xtagger_engine_start' client/ios/libs/libxtagger_engine.a
+          echo "Engine symbol found"
           ls -lh client/ios/libs/libxtagger_engine.a
       - name: Archive an unsigned IPA
         run: |

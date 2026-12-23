@@ -25,5 +25,6 @@ When the user's message contains the codephrase **"giv it"**, cut and publish th
    - `XTagger-X.Y.Z-unsigned.ipa`
    - `SHA256SUMS.txt`
 7. If a job fails, fix the cause, re-run the failed jobs (or the workflow at the tag) and check the assets again. Report the release link and the asset list in the final message.
+   - A macOS or iOS job can be cancelled before any step runs with `The job was not acquired by Runner of type hosted even after multiple attempts`. That is GitHub's macOS runner capacity limit, not a code fault. Re-run the failed jobs until a macOS runner is handed out (the DMG and IPA jobs run one after the other on purpose).
 
 A manual run of the Release workflow (`workflow_dispatch`) builds all jobs and keeps them as run artifacts without publishing or creating a release. Use it to test pipeline changes.

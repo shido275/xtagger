@@ -93,7 +93,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" release/* --clobber
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # PowerShell does not expand wildcards for native commands.
+          $files = @(Get-ChildItem release -File | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) { throw 'No release files to upload' }
+          gh release upload "${{ github.ref_name }}" $files --clobber
 
   android:
     name: Android
@@ -132,13 +137,33 @@ jobs:
       - name: Unpack the signing key if the repository has one
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_TYPE: ${{ secrets.ANDROID_KEYSTORE_TYPE }}
         run: |
-          if [ -n "$KEYSTORE" ]; then
-            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/xtagger-release.p12"
-            echo "Using the repository's Android upload key"
-          else
+          set -euo pipefail
+          if [ -z "$KEYSTORE" ]; then
             echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the APK and AAB will be signed with the Android debug key."
+            exit 0
           fi
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is set but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing."
+            exit 1
+          fi
+          type="${KEYSTORE_TYPE:-PKCS12}"
+          case "${type^^}" in
+            PKCS12|JKS) ;;
+            *) echo "::error::ANDROID_KEYSTORE_TYPE=$type is not supported. Use PKCS12 (the default) or JKS."; exit 1 ;;
+          esac
+          store="$RUNNER_TEMP/xtagger-release.keystore"
+          printf '%s' "$KEYSTORE" | base64 -d > "$store"
+          if ! keytool -list -keystore "$store" -storetype "$type" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Cannot open the Android keystore. Check ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEYSTORE_TYPE ($type)."
+            exit 1
+          fi
+          echo "$store" > "$RUNNER_TEMP/xtagger-store-file"
+          echo "$type" > "$RUNNER_TEMP/xtagger-store-type"
+          echo "Using the repository's Android upload key ($type)"
       - name: Build the APK and the App Bundle
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -152,8 +177,8 @@ jobs:
           cd client/android
           chmod +x gradlew
           args=()
-          if [ -f "$RUNNER_TEMP/xtagger-release.p12" ]; then
-            args+=("-PxtaggerStoreFile=$RUNNER_TEMP/xtagger-release.p12" "-PxtaggerStorePassword=$STORE_PASSWORD" "-PxtaggerKeyAlias=$KEY_ALIAS" "-PxtaggerKeyPassword=$KEY_PASSWORD")
+          if [ -f "$RUNNER_TEMP/xtagger-store-file" ]; then
+            args+=("-PxtaggerStoreFile=$(cat "$RUNNER_TEMP/xtagger-store-file")" "-PxtaggerStoreType=$(cat "$RUNNER_TEMP/xtagger-store-type")" "-PxtaggerStorePassword=$STORE_PASSWORD" "-PxtaggerKeyAlias=$KEY_ALIAS" "-PxtaggerKeyPassword=${KEY_PASSWORD:-$STORE_PASSWORD}")
           fi
           ./gradlew assembleRelease bundleRelease "-PversionName=$version" "-PversionCode=$code" "${args[@]}" --no-daemon --console=plain
           cd ../..
@@ -472,9 +497,17 @@ jobs:
   checksums:
     name: Checksums
     needs: [prepare, windows, android, linux, macos, ios, flatpak]
+    # Only hash a complete release: if any build job failed or was cancelled,
+    # the checksums job stays skipped until the failed jobs pass on a re-run.
     if: >-
-      always() && !cancelled() && startsWith(github.ref, 'refs/tags/v') &&
-      needs.prepare.result == 'success'
+      startsWith(github.ref, 'refs/tags/v') &&
+      needs.prepare.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.android.result == 'success' &&
+      needs.linux.result == 'success' &&
+      needs.macos.result == 'success' &&
+      needs.ios.result == 'success' &&
+      needs.flatpak.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Write SHA256SUMS.txt for every release asset

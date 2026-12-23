@@ -16,7 +16,6 @@
 <p align='center'>
     <img alt='Version Badge' src='https://img.shields.io/github/v/release/shido275/xtagger?label=Latest%20Release'>
     <img alt='Supported OS' src='https://img.shields.io/badge/OS-Windows%2C%20Mac%20OS%2C%20Linux-orange'>
-    <img alt='Build Status' src='https://img.shields.io/github/actions/workflow/status/shido275/xtagger/build.yml?branch=master'>
 </p>
 
 <hr>
@@ -51,6 +50,12 @@ Every release on the [releases page](https://github.com/shido275/xtagger/release
 
 `SHA256SUMS.txt` sits beside every download. If a release has no files, get the build artifacts from the workflows or build from source.
 
+Install notes:
+
+- Windows may show a SmartScreen warning because the installer is not code signed. Choose **More info > Run anyway**.
+- The macOS app is ad-hoc signed and not notarized. On the first start, right-click the app and choose **Open**.
+- If the AppImage does not start on a system without FUSE 2, run it with `--appimage-extract-and-run`.
+
 ## Notes for OneTagger users
 
 - XTagger uses its own app data folder, settings file and log file (`xtagger.log`).
@@ -68,7 +73,7 @@ xtagger-cli server --expose   # command line server
 
 Install the APK (or sideload the unsigned IPA with Sideloadly or AltStore on iOS), open the app on the phone, enter the computer's address (for example `http://192.168.1.20:36913`) and press **Connect**. Both devices must be on the same network. The server button in the header changes the address later.
 
-- Android release builds use the upload key from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` when they are set. Without them the APK and AAB are signed with the Android debug key, so they still install.
+- Android release builds use the upload key from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` when they are set. `ANDROID_KEYSTORE_TYPE` is optional: `PKCS12` (the default) or `JKS`. If `ANDROID_KEYSTORE_BASE64` is set without the password and alias, the release fails. Without a keystore, the APK and AAB are signed with the Android debug key, so they still install.
 - The iOS `.ipa` is unsigned; sign it with your own Apple ID before installing.
 
 ## Cutting a release
@@ -80,7 +85,7 @@ The codephrase for a release is **`giv it`**. When it appears, cut the next vers
 | `1.9.0` | `1.9.1` |
 | `1.9.9` | `2.0.0` |
 
-`node scripts/next-version.js` prints what the ladder produces from `client/package.json`; `node scripts/set-version.js next` writes it into `client/package.json`, the three `Cargo.toml` files, `Cargo.lock` and `assets/installer.nsi`. A release is the tag push:
+`node scripts/next-version.js` prints what the ladder produces from `client/package.json`; `node scripts/set-version.js next` writes it into `client/package.json`, the three `Cargo.toml` files, `Cargo.lock`, `assets/installer.nsi` and the iOS project defaults. A release is the tag push:
 
 ```sh
 node scripts/set-version.js next

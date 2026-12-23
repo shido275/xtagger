@@ -16,7 +16,7 @@ def signingStore = project.findProperty('xtaggerStoreFile') ?: System.getenv('AN
 def signingStorePassword = project.findProperty('xtaggerStorePassword') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def signingAlias = project.findProperty('xtaggerKeyAlias') ?: System.getenv('ANDROID_KEY_ALIAS')
 def signingKeyPassword = project.findProperty('xtaggerKeyPassword') ?: System.getenv('ANDROID_KEY_PASSWORD')
-def signingStoreType = System.getenv('ANDROID_KEYSTORE_TYPE') ?: 'PKCS12'
+def signingStoreType = project.findProperty('xtaggerStoreType') ?: System.getenv('ANDROID_KEYSTORE_TYPE') ?: 'PKCS12'
 def hasSigningKey = signingStore && signingStorePassword && signingAlias
 
 android {

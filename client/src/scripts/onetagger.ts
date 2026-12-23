@@ -4,7 +4,8 @@ import { AutotaggerConfig, AutotaggerPlatform, ConfigCallbackResponse, TaggerSta
 import { Player } from './player';
 import { QTTrack, QuickTag, QuickTagFile } from './quicktag';
 import { Settings } from './settings';
-import { Keybind, Playlist, Spotify, wsUrl } from './utils';
+import { Keybind, Playlist, Spotify, isNative, wsUrl } from './utils';
+import XTaggerEngine from './engine';
 import { ManualTag } from './manualtag';
 import ExitDialog from '../components/ExitDialog.vue';
 import router from './router';
@@ -435,15 +436,20 @@ class OneTagger {
 
     // Open URL in external browser
     url(url: string) {
+        if (isNative()) {
+            XTaggerEngine.openUrl({ url }).catch(() => {});
+            return;
+        }
         this.send('browser', {url});
     }
 
-    // Open native folder browser
+    // Open folder browser
     browse(context: string, path?: string) {
-        if (this.settings.value.nonNativeBrowser) {
+        // Phones have no native folder dialog: always use the in-app browser
+        if (isNative() || this.settings.value.nonNativeBrowser) {
             this.folderBrowser.value.context = context;
-            if (path)
-                this.folderBrowser.value.basePath = path;
+            const startPath = this.info.value.startContext?.startPath;
+            this.folderBrowser.value.basePath = path || (isNative() ? (startPath || '/') : '/');
             this.folderBrowser.value.open = true;
             return;
         }
@@ -494,6 +500,11 @@ class OneTagger {
     // Load settings from JSON
     loadSettings(data: any) {
         this.settings.value = Settings.fromJson(data);
+        // On phones the WebView plays audio itself and folder browsing is always in-app
+        if (isNative()) {
+            this.settings.value.clientSidePlayer = true;
+            this.settings.value.nonNativeBrowser = true;
+        }
         
         // AT config (nested)
         this.config.value.loadSettings(this.settings.value.autoTaggerConfig);

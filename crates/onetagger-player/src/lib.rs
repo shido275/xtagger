@@ -34,9 +34,22 @@ impl AudioPlayer {
         thread::spawn(move || {
             let mut volume = 0.5;
             let mut source = None;
-            // Create sink
-            let (_stream, stream_handle) = rodio::OutputStream::try_default().unwrap();
-            let mut sink = Sink::try_new(&stream_handle).unwrap();
+            // Create sink. Without an audio output (common on phones) the player
+            // stays quiet instead of crashing the engine.
+            let (_stream, stream_handle) = match rodio::OutputStream::try_default() {
+                Ok(output) => output,
+                Err(e) => {
+                    warn!("Audio output is not available: {e}");
+                    return;
+                }
+            };
+            let mut sink = match Sink::try_new(&stream_handle) {
+                Ok(sink) => sink,
+                Err(e) => {
+                    warn!("Audio player is not available: {e}");
+                    return;
+                }
+            };
             sink.set_volume(volume);
             sink.pause();
             // Wait for messages
@@ -117,8 +130,8 @@ impl AudioPlayer {
 
     pub fn seek(&self, pos: u64) -> bool {
         self.tx.send(PlayerAction::Seek(pos)).ok();
-        // Wait for ready
-        self.rx.recv().unwrap()
+        // Wait for ready. If the player thread is not running, report paused.
+        self.rx.recv_timeout(std::time::Duration::from_millis(1000)).unwrap_or(false)
     }
 
     pub fn volume(&self, volume: f32) {

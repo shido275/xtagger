@@ -75,5 +75,9 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>XTagger connects to your XTagger server on your local network.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

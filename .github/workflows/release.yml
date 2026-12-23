@@ -120,20 +120,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - name: Install the Android SDK platform
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+      - name: Install the Android SDK platform and NDK
         run: |
           set -euo pipefail
           SDKMANAGER=$(command -v sdkmanager || ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1)
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
-          "$SDKMANAGER" --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0'
+          yes | "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" >/dev/null 2>&1 || true
+          "$SDKMANAGER" --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0|ndk;27.0.12077973'
           echo "sdk.dir=$ANDROID_HOME" >> client/android/local.properties
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
       - name: Build the UI and sync Capacitor
         run: |
           cd client
           pnpm install
           pnpm run build
           npx cap sync android
+      - name: Build the built-in engine for Android
+        run: |
+          set -euo pipefail
+          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile)
+          cargo ndk -P 24 -t arm64-v8a -t x86_64 -o client/android/app/src/main/jniLibs build --release --locked -p onetagger-mobile
+          ls -lh client/android/app/src/main/jniLibs/*/libxtagger_engine.so
       - name: Unpack the signing key if the repository has one
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -191,6 +211,10 @@ jobs:
           grep '^package:' apk-badging.txt
           grep -q "versionName='$version'" apk-badging.txt
           grep -q "versionCode='$code'" apk-badging.txt
+          # The standalone engine must be inside the APK
+          unzip -l "release/XTagger-$version.apk" > apk-contents.txt
+          grep -q 'lib/arm64-v8a/libxtagger_engine.so' apk-contents.txt
+          grep -q 'lib/x86_64/libxtagger_engine.so' apk-contents.txt
           "$apksigner" verify --print-certs "release/XTagger-$version.apk" | tee apk-certs.txt
           grep -qi 'certificate DN' apk-certs.txt
           ls -lh release
@@ -399,12 +423,33 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
       - name: Build the UI and sync Capacitor
         run: |
           cd client
           pnpm install
           pnpm run build
           npx cap sync ios
+      - name: Build the built-in engine for iOS
+        run: |
+          set -euo pipefail
+          # Standalone mode runs the XTagger server on the phone (crates/onetagger-mobile)
+          cargo build --release --locked --target aarch64-apple-ios -p onetagger-mobile
+          mkdir -p client/ios/libs
+          cp target/aarch64-apple-ios/release/libxtagger_engine.a client/ios/libs/libxtagger_engine.a
+          nm -gU client/ios/libs/libxtagger_engine.a > ios-engine-symbols.txt
+          grep -q '_xtagger_engine_start' ios-engine-symbols.txt
+          ls -lh client/ios/libs/libxtagger_engine.a
       - name: Archive an unsigned IPA
         run: |
           set -euo pipefail
@@ -412,6 +457,7 @@ jobs:
           code=$(node -e "const v=require('./client/package.json').version.split('.').map(Number); console.log(v[0]*10000+v[1]*100+v[2])")
           echo "Building versionName=$version versionCode=$code"
           cd client
+          # Link the built-in engine static library and the system frameworks it needs
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -419,6 +465,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$code" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            OTHER_LDFLAGS="-L$PWD/ios/libs -lxtagger_engine -framework Security -framework SystemConfiguration -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework UIKit -framework Foundation -liconv" \
             archive
           app="$RUNNER_TEMP/XTagger.xcarchive/Products/Applications/App.app"
           short=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")

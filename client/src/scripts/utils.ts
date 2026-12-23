@@ -7,13 +7,42 @@ function isNative(): boolean {
     return NATIVE;
 }
 
-// Server address saved by the mobile app. Empty on desktop and browser builds.
-function getServerUrl(): string {
+// Mobile mode: run the engine on this device, or connect to a server on the network.
+type NativeMode = 'standalone' | 'server';
+
+function storageGet(key: string): string {
     try {
-        return localStorage.getItem('xtagger.serverUrl') ?? '';
+        return localStorage.getItem(key) ?? '';
     } catch (e) {
         return '';
     }
+}
+
+function storageSet(key: string, value: string) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (e) {}
+}
+
+// Mode picked in the mobile app. Empty until the user picks one.
+function getMode(): NativeMode | '' {
+    const mode = storageGet('xtagger.mode');
+    return mode === 'standalone' || mode === 'server' ? mode : '';
+}
+
+function setMode(mode: NativeMode) {
+    storageSet('xtagger.mode', mode);
+}
+
+function clearMode() {
+    try {
+        localStorage.removeItem('xtagger.mode');
+    } catch (e) {}
+}
+
+// Server address saved by the mobile app. Empty on desktop and browser builds.
+function getServerUrl(): string {
+    return storageGet('xtagger.serverUrl');
 }
 
 // Adds http:// when missing and removes trailing slashes.
@@ -24,13 +53,51 @@ function normalizeServerUrl(url: string): string {
 }
 
 function setServerUrl(url: string) {
-    localStorage.setItem('xtagger.serverUrl', normalizeServerUrl(url));
+    storageSet('xtagger.serverUrl', normalizeServerUrl(url));
 }
 
-// Returns the WebSocket server URL (empty on mobile until a server is set)
+// Address of the engine running on this device (standalone mode).
+function getLocalUrl(): string {
+    return storageGet('xtagger.localUrl');
+}
+
+function setLocalUrl(url: string) {
+    storageSet('xtagger.localUrl', url.trim().replace(/\/+$/, ''));
+}
+
+// Folder the standalone engine starts in (for example Music or Documents).
+function getMusicDir(): string {
+    return storageGet('xtagger.musicDir');
+}
+
+function setMusicDir(dir: string) {
+    storageSet('xtagger.musicDir', dir);
+}
+
+// Error from the last engine start, if it failed.
+function getEngineError(): string {
+    return storageGet('xtagger.engineError');
+}
+
+function setEngineError(message: string) {
+    storageSet('xtagger.engineError', message);
+}
+
+function clearEngineError() {
+    try {
+        localStorage.removeItem('xtagger.engineError');
+    } catch (e) {}
+}
+
+// Base address the mobile app talks to: the local engine, or the server on the network.
+function nativeBaseUrl(): string {
+    return getMode() === 'standalone' ? getLocalUrl() : getServerUrl();
+}
+
+// Returns the WebSocket server URL (empty on mobile until a mode is set and ready)
 function wsUrl(): string {
     if (NATIVE) {
-        const base = getServerUrl();
+        const base = nativeBaseUrl();
         return base ? `${base.replace(/^http/i, 'ws')}/ws` : '';
     }
     return import.meta.env.DEV ? `ws://${window.location.hostname}:36913/ws` : `ws://${window.location.host}/ws`;
@@ -38,7 +105,7 @@ function wsUrl(): string {
 
 // Returns the HTTP server URL
 function httpUrl(): string {
-    if (NATIVE) return getServerUrl();
+    if (NATIVE) return nativeBaseUrl();
     return import.meta.env.DEV ? `http://${window.location.hostname}:36913` : `${window.location.origin}`;
 }
 
@@ -149,5 +216,11 @@ interface RustDuration {
     nanos: number;
 }
 
-export type { Playlist, RustDuration };
-export { wsUrl, httpUrl, spotifyUrl, Separators, FrameName, Keybind, Spotify, isNative, getServerUrl, setServerUrl, normalizeServerUrl };
+export type { Playlist, RustDuration, NativeMode };
+export {
+    wsUrl, httpUrl, spotifyUrl, Separators, FrameName, Keybind, Spotify, isNative,
+    getMode, setMode, clearMode,
+    getServerUrl, setServerUrl, normalizeServerUrl,
+    getLocalUrl, setLocalUrl, getMusicDir, setMusicDir,
+    getEngineError, setEngineError, clearEngineError,
+};

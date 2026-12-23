@@ -38,19 +38,21 @@ pub struct StartContext {
     pub browser: bool,
 }
 
+// Register routes
+fn app(context: StartContext) -> Router {
+    Router::new()
+        .route("/thumb", get(get_thumb))
+        .route("/audio", get(get_audio))
+        .route("/ws", get(get_ws))
+        .route("/spotify", get(get_spotify_callback))
+        .route("/{*path}", get(get_static_file))
+        .route("/", get(get_static_file))
+        .with_state(context)
+}
+
 fn start_async_runtime(context: StartContext) -> Result<(), Error> {
     let expose = context.expose;
     Builder::new_multi_thread().enable_all().build()?.block_on(async move {
-        // Register routes
-        let app = Router::new()
-            .route("/thumb", get(get_thumb))
-            .route("/audio", get(get_audio))
-            .route("/ws", get(get_ws))
-            .route("/spotify", get(get_spotify_callback))
-            .route("/{*path}", get(get_static_file))
-            .route("/", get(get_static_file))
-            .with_state(context);
-
         // Start http server
         let host = match expose {
             true => format!("0.0.0.0:{PORT}"),
@@ -58,11 +60,49 @@ fn start_async_runtime(context: StartContext) -> Result<(), Error> {
         };
         info!("Starting web server on: http://{host}");
         let listener = TcpListener::bind(host).await?;
-        axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await?;
+        axum::serve(listener, app(context).into_make_service_with_connect_info::<SocketAddr>()).await?;
 
         Ok::<(), Error>(())
     })?;
     Ok(())
+}
+
+/// Start the server on a background thread, bound to 127.0.0.1 only, and return
+/// the port it listens on. Port 0 lets the operating system pick a free port.
+/// The mobile app uses this to run the full engine inside the app process.
+pub fn start_in_background(context: StartContext, port: u16) -> Result<u16, Error> {
+    let (tx, rx) = std::sync::mpsc::channel::<Result<u16, Error>>();
+    std::thread::Builder::new()
+        .name("xtagger-server".to_string())
+        .spawn(move || {
+            let runtime = match Builder::new_multi_thread().enable_all().build() {
+                Ok(runtime) => runtime,
+                Err(e) => {
+                    tx.send(Err(anyhow!("Failed to start the async runtime: {e}"))).ok();
+                    return;
+                }
+            };
+            runtime.block_on(async move {
+                let listener = match TcpListener::bind(("127.0.0.1", port)).await {
+                    Ok(listener) => listener,
+                    Err(e) => {
+                        tx.send(Err(anyhow!("Failed to bind 127.0.0.1:{port}: {e}"))).ok();
+                        return;
+                    }
+                };
+                let bound = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+                info!("Starting web server on: http://127.0.0.1:{bound}");
+                // Hand the port to the caller before the server starts serving
+                if tx.send(Ok(bound)).is_err() {
+                    return;
+                }
+                if let Err(e) = axum::serve(listener, app(context).into_make_service_with_connect_info::<SocketAddr>()).await {
+                    error!("Web server stopped: {e}");
+                }
+            });
+        })
+        .map_err(|e| anyhow!("Failed to start the server thread: {e}"))?;
+    rx.recv().map_err(|e| anyhow!("Server thread stopped before start: {e}"))?
 }
 
 /// Serve assets file

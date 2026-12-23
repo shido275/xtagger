@@ -1,3 +1,19 @@
+# Unreleased
+
+### Mobile:
+- Added standalone mode: the Android and iOS apps can run the XTagger engine on the device, without a computer
+- Added a first-start choice between "Use on this device" and "Connect to a server"; the connection button switches modes later
+- Android: the app asks for file access so it can tag music in the Music folder
+- iOS: the app folder is shown in the Files app; put music there to tag it on the device
+- Links open in the system browser and audio plays in the app on phones
+
+### Engine:
+- Added `crates/onetagger-mobile`, the built-in engine library for Android (JNI) and iOS (C)
+- Added `onetagger_ui::start_in_background` to start the server on 127.0.0.1 on a chosen port
+- On phones the folder browser starts in the app's music folder, and the folder tree stops at folders the app cannot read
+- The audio player no longer crashes when there is no audio output
+
+
 # 1.9.1
 **(23.12.2026)**
 

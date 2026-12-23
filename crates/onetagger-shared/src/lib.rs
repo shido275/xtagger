@@ -160,6 +160,17 @@ impl Settings {
 
     /// Get app data folder
     pub fn get_folder() -> Result<PathBuf, Error> {
+        // Mobile app override: the native shell tells the engine where to keep its files
+        if let Ok(dir) = std::env::var("XTAGGER_DATA_DIR") {
+            if !dir.is_empty() {
+                let dir = PathBuf::from(dir);
+                if !dir.exists() {
+                    std::fs::create_dir_all(&dir)?;
+                }
+                return Ok(dir);
+            }
+        }
+
         // Android data dir override
         #[cfg(target_os = "android")]
         if let Ok(dir) = std::env::var("__ANDROID_DATA_DIR") {

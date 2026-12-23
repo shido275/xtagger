@@ -1,7 +1,24 @@
 <template>
     <div>
-        <!-- Mobile: pick the XTagger server on first start -->
-        <div v-if="needsServer" class="connect-screen row justify-center items-center">
+        <!-- Mobile: choose standalone (on this device) or a server on first start -->
+        <div v-if="showChooser" class="connect-screen row justify-center items-center">
+            <q-card class="connect-card bg-dark q-pa-lg">
+                <div class="row items-center justify-center q-mb-md">
+                    <img src="./assets/icon.png" height="64" />
+                    <LogoText class="q-ml-sm"></LogoText>
+                </div>
+                <div class="text-h6 text-center q-mb-sm">How do you want to use XTagger?</div>
+                <div class="text-body2 text-grey-5 q-mb-md">
+                    Tag music directly on this device, or connect to XTagger on your computer
+                    over the local network.
+                </div>
+                <q-btn class="full-width q-mb-sm" color="primary" text-color="black" label="Use on this device" @click="chooseStandalone"></q-btn>
+                <q-btn class="full-width" outline color="primary" label="Connect to a server" @click="chooseServer"></q-btn>
+            </q-card>
+        </div>
+
+        <!-- Mobile: server address on first start in server mode -->
+        <div v-else-if="needsServer" class="connect-screen row justify-center items-center">
             <q-card class="connect-card bg-dark q-pa-lg">
                 <div class="row items-center justify-center q-mb-md">
                     <img src="./assets/icon.png" height="64" />
@@ -16,10 +33,22 @@
                 <q-input filled v-model="serverInput" label="Server address" placeholder="http://192.168.1.20:36913" @keyup.enter="saveServer" />
                 <div v-if="serverError" class="text-negative q-mt-sm">{{ serverError }}</div>
                 <q-btn class="full-width q-mt-md" color="primary" text-color="black" label="Connect" @click="saveServer"></q-btn>
+                <q-btn class="full-width q-mt-sm" flat label="Use this device instead" @click="backToChooser"></q-btn>
             </q-card>
         </div>
 
-        <q-layout v-if="!needsServer" view="hHh lpR fFf" class="bg-background">
+        <!-- Mobile: standalone engine did not start -->
+        <div v-else-if="standaloneFailed" class="connect-screen row justify-center items-center">
+            <q-card class="connect-card bg-dark q-pa-lg">
+                <div class="text-h6 text-center q-mb-sm">The built-in engine did not start</div>
+                <div class="text-body2 text-grey-5 q-mb-md">{{ engineError || 'Unknown error' }}</div>
+                <q-btn class="full-width q-mb-sm" color="primary" text-color="black" label="Try again" @click="reloadApp"></q-btn>
+                <q-btn class="full-width q-mb-sm" outline color="primary" label="Connect to a server" @click="switchToServer"></q-btn>
+                <q-btn class="full-width" flat label="Choose again" @click="backToChooser"></q-btn>
+            </q-card>
+        </div>
+
+        <q-layout v-else view="hHh lpR fFf" class="bg-background">
             <!-- Header -->
             <q-header class="bg-darker text-white" height-hint="98">
                 <q-toolbar class="row justify-between">
@@ -129,16 +158,40 @@
             </q-card>
         </q-dialog>
 
-        <!-- Mobile server dialog -->
+        <!-- Mobile connection dialog: standalone or server -->
         <q-dialog v-model="serverDialog">
             <q-card class="bg-dark q-pa-md" style="min-width: 320px; max-width: 92vw">
-                <div class="text-h6 q-mb-sm">Server</div>
-                <q-input filled dense v-model="serverInput" label="Server address" placeholder="http://192.168.1.20:36913" @keyup.enter="saveServer" />
-                <div v-if="serverError" class="text-negative q-mt-sm">{{ serverError }}</div>
-                <div class="row justify-end q-mt-md q-gutter-sm">
-                    <q-btn flat label="Cancel" v-close-popup></q-btn>
-                    <q-btn color="primary" text-color="black" label="Save and reload" @click="saveServer"></q-btn>
+                <div class="text-h6 q-mb-sm">Connection</div>
+                <div class="text-body2 q-mb-md">
+                    Mode: <b>{{ mode === 'standalone' ? 'On this device' : 'Server' }}</b>
                 </div>
+                <template v-if="mode === 'standalone'">
+                    <div class="text-body2 text-grey-5 q-mb-sm">
+                        XTagger runs on this device. Music is tagged in this folder:
+                        <code>{{ musicDir || '/' }}</code>
+                    </div>
+                    <div v-if="isAndroid && !storageGranted" class="q-mb-sm">
+                        <div class="text-warning q-mb-xs">
+                            XTagger needs file access to read and write music in your Music folder.
+                        </div>
+                        <q-btn color="primary" text-color="black" label="Allow file access" @click="requestStorage"></q-btn>
+                    </div>
+                    <div v-if="engineError" class="text-negative q-mb-sm">{{ engineError }}</div>
+                    <div class="row justify-end q-mt-md q-gutter-sm">
+                        <q-btn flat label="Close" v-close-popup></q-btn>
+                        <q-btn outline color="primary" label="Use a server" @click="switchToServer"></q-btn>
+                        <q-btn color="primary" text-color="black" label="Reload" @click="reloadApp"></q-btn>
+                    </div>
+                </template>
+                <template v-else>
+                    <q-input filled dense v-model="serverInput" label="Server address" placeholder="http://192.168.1.20:36913" @keyup.enter="saveServer" />
+                    <div v-if="serverError" class="text-negative q-mt-sm">{{ serverError }}</div>
+                    <div class="row justify-end q-mt-md q-gutter-sm">
+                        <q-btn flat label="Cancel" v-close-popup></q-btn>
+                        <q-btn outline color="primary" label="Use on this device" @click="switchToStandalone"></q-btn>
+                        <q-btn color="primary" text-color="black" label="Save and reload" @click="saveServer"></q-btn>
+                    </div>
+                </template>
             </q-card>
         </q-dialog>
 
@@ -151,13 +204,19 @@
 
 <script lang='ts' setup>
 import axios from 'axios';
+import { Capacitor } from '@capacitor/core';
 
 import { compareVersions } from 'compare-versions';
 import { useQuasar } from 'quasar';
 import {computed, onMounted, onUpdated, ref, watch} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get1t } from "./scripts/onetagger.js";
-import { getServerUrl, isNative, normalizeServerUrl, setServerUrl } from "./scripts/utils.js";
+import XTaggerEngine from "./scripts/engine.js";
+import {
+    isNative, getMode, setMode, clearMode,
+    getServerUrl, setServerUrl, normalizeServerUrl,
+    getLocalUrl, getMusicDir, getEngineError
+} from "./scripts/utils.js";
 
 import HelpButton from './components/HelpButton.vue';
 import Settings from './components/Settings.vue';
@@ -181,9 +240,16 @@ const sizeDialog = ref(false);
 const update = ref<undefined | { url: string, version: string, changelog: string }>(undefined);
 const updateDialog = ref(false);
 
-// Mobile: the app needs an XTagger server on the local network
+// Mobile: standalone (engine on this device) or server (XTagger on the network)
 const native = isNative();
-const needsServer = ref(native && !getServerUrl());
+const isAndroid = native && Capacitor.getPlatform() === 'android';
+const mode = ref(getMode());
+const musicDir = ref(getMusicDir());
+const engineError = ref(getEngineError());
+const showChooser = ref(native && !mode.value);
+const needsServer = ref(native && mode.value === 'server' && !getServerUrl());
+const standaloneFailed = ref(native && mode.value === 'standalone' && !getLocalUrl());
+const storageGranted = ref(!isAndroid);
 const serverDialog = ref(false);
 const serverInput = ref(getServerUrl());
 const serverError = ref("");
@@ -222,11 +288,63 @@ function isRoute(route: string) {
     return router.currentRoute.value.path.includes(route);
 }
 
-/// Open the server dialog (mobile)
+/// Open the connection dialog (mobile)
 function openServerDialog() {
     serverInput.value = getServerUrl();
     serverError.value = "";
     serverDialog.value = true;
+}
+
+/// Pick standalone mode: the engine runs on this device
+function chooseStandalone() {
+    setMode('standalone');
+    // Android needs file access to tag music in shared folders
+    if (isAndroid) {
+        XTaggerEngine.requestStorage().catch(() => {});
+    }
+    window.location.reload();
+}
+
+/// Pick server mode: connect to XTagger on the network
+function chooseServer() {
+    setMode('server');
+    window.location.reload();
+}
+
+/// Forget the picked mode and show the first-start choice again
+function backToChooser() {
+    clearMode();
+    window.location.reload();
+}
+
+function reloadApp() {
+    window.location.reload();
+}
+
+function switchToServer() {
+    setMode('server');
+    window.location.reload();
+}
+
+function switchToStandalone() {
+    setMode('standalone');
+    window.location.reload();
+}
+
+/// Read the Android file access state
+async function refreshStorage() {
+    if (!isAndroid) return;
+    try {
+        const res = await XTaggerEngine.storageStatus();
+        storageGranted.value = !!res.granted;
+    } catch (e) {}
+}
+
+/// Ask for file access (opens the Android system screen)
+function requestStorage() {
+    XTaggerEngine.requestStorage().catch(() => {});
+    // The system screen opens over the app; check again when the user comes back
+    setTimeout(refreshStorage, 500);
 }
 
 /// Save the server address and reload (mobile)
@@ -327,6 +445,18 @@ onMounted(() => {
     // Player
     if (isRoute('tageditor')) {
         footer.value = true;
+    }
+
+    // Mobile: check file access and ask for it before the first standalone use
+    if (isAndroid) {
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshStorage();
+        });
+        refreshStorage().then(() => {
+            if (mode.value === 'standalone' && !storageGranted.value) {
+                serverDialog.value = true;
+            }
+        });
     }
 
     // Wait for app to load to check for updates

@@ -17,8 +17,17 @@ impl FileBrowser {
     /// List files in dir with a join path or use default directory
     /// returns new path because it can change
     pub fn list_dir_or_default(path: Option<PathBuf>, subdir: Option<String>, playlists: bool, files: bool, recursive: bool) -> Result<(PathBuf, Vec<FolderEntry>), Error> {
-        let user_dirs = UserDirs::new().ok_or(anyhow!("Invalid home dir!"))?;
-        let path = path.unwrap_or(user_dirs.audio_dir().map(|p| p.to_owned()).unwrap_or(user_dirs.home_dir().to_owned()));
+        // On phones there is no home folder in the desktop sense: fall back to
+        // the folder the native app passed, then the audio folder, then "/".
+        let path = match path {
+            Some(path) => path,
+            None => {
+                let user_dirs = UserDirs::new();
+                let audio = user_dirs.as_ref().and_then(|u| u.audio_dir().map(|p| p.to_owned()));
+                let home = user_dirs.as_ref().map(|u| u.home_dir().to_owned());
+                audio.or(home).unwrap_or_else(|| PathBuf::from("/"))
+            }
+        };
         let subdir = subdir.unwrap_or(String::new());
         // Override for playlists
         let path = if !path.is_dir() {
@@ -173,7 +182,17 @@ impl FolderBrowser {
         let mut last_entry: Option<DirectoryEntry> = None;
 
         loop {
-            let children = Self::list_dir(&path)?;
+            // Phones block reading the folders above the app sandbox, so stop at
+            // the highest folder that can be read instead of failing.
+            let children = match Self::list_dir(&path) {
+                Ok(children) => children,
+                Err(e) => {
+                    if last_entry.is_some() {
+                        break;
+                    }
+                    return Err(e);
+                }
+            };
             // Merge children
             let entry = DirectoryEntry {
                 children: Some(
@@ -197,8 +216,8 @@ impl FolderBrowser {
             // Go to parent
             last_entry = Some(entry);
             path = match path.parent() {
-                Some(parent) => parent.to_owned(),
-                None => break
+                Some(parent) if parent != path => parent.to_owned(),
+                _ => break
             }
         }
         

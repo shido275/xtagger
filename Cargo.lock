@@ -3463,6 +3463,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "onetagger-mobile"
+version = "0.1.0"
+dependencies = [
+ "jni",
+ "log",
+ "onetagger-shared",
+ "onetagger-ui",
+]
+
+[[package]]
 name = "onetagger-platforms"
 version = "0.1.0"
 dependencies = [

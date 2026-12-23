@@ -32,9 +32,11 @@ client/android/local.properties
 client/android/app/src/main/assets/public/
 client/android/app/src/main/assets/capacitor.config.json
 client/android/app/src/main/assets/capacitor.plugins.json
+client/android/app/src/main/jniLibs/
 client/android/capacitor-cordova-android-plugins/
 client/ios/App/App/public/
 client/ios/App/App/capacitor.config.json
+client/ios/libs/
 client/ios/capacitor-cordova-ios-plugins/
 client/ios/App/Pods/
 client/ios/App/DerivedData/

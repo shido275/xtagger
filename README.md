@@ -64,14 +64,19 @@ Install notes:
 
 ## Mobile app
 
-The Android and iOS builds are [Capacitor](https://capacitorjs.com) shells around the same XTagger web UI. XTagger tags files on the computer that runs the Rust server, so the mobile app connects to an XTagger server on your local network:
+The Android and iOS builds are [Capacitor](https://capacitorjs.com) shells around the same XTagger web UI. The app has two modes. Pick one on first start; the connection button in the header changes the mode later.
+
+- **On this device (standalone)**: the app runs the full XTagger engine on the phone (127.0.0.1). No computer is needed. On Android, grant file access when the app asks (the system screen opens: allow access to all files), then tag music in your `Music` folder. On iOS, put music in the XTagger folder in the Files app (On My iPhone > XTagger) and tag it there.
+- **Server**: the app connects to XTagger on your computer over the local network. Start XTagger on the computer with:
 
 ```
 xtagger --expose              # desktop app, server on 0.0.0.0:36913
 xtagger-cli server --expose   # command line server
 ```
 
-Install the APK (or sideload the unsigned IPA with Sideloadly or AltStore on iOS), open the app on the phone, enter the computer's address (for example `http://192.168.1.20:36913`) and press **Connect**. Both devices must be on the same network. The server button in the header changes the address later.
+Enter the computer's address (for example `http://192.168.1.20:36913`). Both devices must be on the same network.
+
+In standalone mode the phone does the tagging and plays audio in the app. Spotify login in Audio features needs the browser callback on a computer, so use server mode for Spotify.
 
 - Android release builds use the upload key from the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` when they are set. `ANDROID_KEYSTORE_TYPE` is optional: `PKCS12` (the default) or `JKS`. If `ANDROID_KEYSTORE_BASE64` is set without the password and alias, the release fails. Without a keystore, the APK and AAB are signed with the Android debug key, so they still install.
 - The iOS `.ipa` is unsigned; sign it with your own Apple ID before installing.

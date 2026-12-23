@@ -222,7 +222,11 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
         Action::Init => {
             send_socket(websocket, InitData::new(context.start_context.clone())).await.ok();
         },
-        Action::Exit => std::process::exit(0),
+        Action::Exit => {
+            // The OS owns the app process on phones.
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            std::process::exit(0);
+        }
         Action::SaveSettings { settings } => Settings::from_ui(&settings).save()?,
         Action::LoadSettings => match Settings::load() {
             Ok(settings) => {
@@ -242,6 +246,7 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
             })).await.ok();
         }
         // Browse for folder
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         Action::Browse { path, context } => {
             let mut initial = path.unwrap_or(".".to_string());
             if initial.is_empty() || !Path::new(&initial).exists() {
@@ -254,6 +259,11 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
                     "context": context
                 })).await.ok();
             }
+        }
+        // Phones have no native folder dialog; the app opens its own browser.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        Action::Browse { .. } => {
+            return Err(anyhow!("Use the in-app folder browser on this device"));
         },
         // Get 1t Log
         Action::GetLog => {
@@ -265,12 +275,34 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
             })).await.ok();
         },
         // Open URL in external browser
-        Action::Browser { url } => { webbrowser::open(&url)?; },
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        Action::Browser { url } => { webbrowser::open(&url)?; }
+        // The app opens links with its own native bridge.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        Action::Browser { url: _ } => {
+            return Err(anyhow!("Links open from the app on this device"));
+        },
         Action::OpenSettingsFolder => opener::open(Settings::get_folder()?.to_str().unwrap())?,
         Action::OpenFolder { path } => { opener::open(&path).ok(); },
         Action::OpenFile { path } => { opener::open(&path).ok(); },
-        Action::DeleteFiles { paths } => { trash::delete_all(&paths)?; },
+        Action::DeleteFiles { paths } => {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            { trash::delete_all(&paths)?; }
+            // Phones have no trash bin: remove the files directly.
+            #[cfg(any(target_os = "android", target_os = "ios"))]
+            {
+                for path in &paths {
+                    let path = Path::new(path);
+                    if path.is_dir() {
+                        std::fs::remove_dir_all(path)?;
+                    } else {
+                        std::fs::remove_file(path)?;
+                    }
+                }
+            }
+        },
 
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         Action::GeneratePlaylist { paths } => {
             let playlist = onetagger_playlist::create_m3u_playlist(&paths.into_iter().map(|i| i.into()).collect::<Vec<_>>());
             if let Some(path) = tinyfiledialogs::save_file_dialog_with_filter(
@@ -285,6 +317,11 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
                     "message": format!("Playlist saved to: {path}")
                 })).await.ok();
             }
+        }
+        // No native save dialog on phones.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        Action::GeneratePlaylist { .. } => {
+            return Err(anyhow!("Saving playlists from the app is not supported on this device"));
         }
 
         Action::LoadPlatforms => {
@@ -461,7 +498,9 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
         },
         // List dir
         Action::QuickTagFolder { path, subdir } => {
-            let (new_path, files) = FileBrowser::list_dir_or_default(path.clone().map(|p| PathBuf::from(p)), subdir, true, false, false)?;
+            // Without a path, start in the folder the app gave to the engine
+            let path = path.map(PathBuf::from).or_else(|| context.start_context.start_path.clone().map(PathBuf::from));
+            let (new_path, files) = FileBrowser::list_dir_or_default(path, subdir, true, false, false)?;
             send_socket(websocket, json!({
                 "action": "quickTagFolder",
                 "files": files,
@@ -475,7 +514,14 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
             // Authorize new
             } else {
                 let (auth_url, client) = Spotify::generate_auth_url(&client_id, &client_secret)?;
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 webbrowser::open(&auth_url)?;
+                // The login callback comes back to this machine's browser, which does not work from the app.
+                #[cfg(any(target_os = "android", target_os = "ios"))]
+                {
+                    let _ = (auth_url, client);
+                    return Err(anyhow!("Spotify login works in server mode only. Connect the app to an XTagger server to use it."));
+                }
                 let spotify = tokio::task::spawn_blocking(move || {
                     Spotify::auth_server(client)
                 }).await??;
@@ -496,7 +542,9 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
         },
         Action::TagEditorFolder { path, subdir, recursive } => {
             let recursive = recursive.unwrap_or(false);
-            let (new_path, files) = FileBrowser::list_dir_or_default(path.clone().map(|p| PathBuf::from(p)), subdir, true, true, recursive)?;
+            // Without a path, start in the folder the app gave to the engine
+            let path = path.map(PathBuf::from).or_else(|| context.start_context.start_path.clone().map(PathBuf::from));
+            let (new_path, files) = FileBrowser::list_dir_or_default(path, subdir, true, true, recursive)?;
             send_socket(websocket, json!({
                 "action": "tagEditorFolder",
                 "files": files,

@@ -253,11 +253,12 @@ jobs:
           work=$(mktemp -d)
           appimage="$(realpath "release/XTagger-$version-x86_64.AppImage")"
           chmod +x "$appimage"
-          (cd "$work" && APPIMAGE_EXTRACT_AND_RUN=1 "$appimage" --appimage-extract >/dev/null)
+          (cd "$work" && "$appimage" --appimage-extract >/dev/null)
           test -x "$work/squashfs-root/AppRun"
           test -x "$work/squashfs-root/usr/bin/xtagger"
           test -x "$work/squashfs-root/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess"
-          "$work/squashfs-root/AppRun" --help | head -5
+          "$work/squashfs-root/AppRun" --help > "$work/help.txt"
+          head -5 "$work/help.txt"
           rm -rf "$work"
       - uses: actions/upload-artifact@v7
         with:
@@ -330,7 +331,8 @@ jobs:
           codesign --force --deep --sign - staging/XTagger.app
           codesign --verify --deep --strict --verbose=2 staging/XTagger.app
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' staging/XTagger.app/Contents/Info.plist
-          staging/XTagger.app/Contents/MacOS/xtagger --help | head -5
+          staging/XTagger.app/Contents/MacOS/xtagger --help > help.txt
+          head -5 help.txt
           cp -R staging/XTagger.app dmg/
           ln -s /Applications dmg/Applications
           hdiutil create -volname "XTagger" -srcfolder dmg -ov -format UDZO "release/XTagger-$version-universal.dmg"
@@ -446,7 +448,8 @@ jobs:
           flatpak install --user --noninteractive release/XTagger-*-x86_64.flatpak
           flatpak info --show-metadata io.github.shido275.xtagger | grep -E '^name=|^command='
           flatpak run --command=sh io.github.shido275.xtagger -c 'ldd /app/bin/xtagger | grep "not found" && exit 1; echo "all libraries resolved"'
-          flatpak run --command=xtagger io.github.shido275.xtagger --help | head -5
+          flatpak run --command=xtagger io.github.shido275.xtagger --help > flatpak-help.txt
+          head -5 flatpak-help.txt
       - uses: actions/upload-artifact@v7
         with:
           name: flatpak

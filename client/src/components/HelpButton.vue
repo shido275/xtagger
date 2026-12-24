@@ -5,7 +5,7 @@
     <div class='help-button-container' @click='show = true' v-if='showButton'>
         <q-btn color='primary' class='q-px-md help-button text-bold' style='margin-right: -10px'>
             <q-icon name='mdi-help-circle-outline' class='q-pr-xs' size='xs'></q-icon>
-            Help
+            <span class='help-button-label'>Help</span>
         </q-btn>
     </div>
 
@@ -813,6 +813,51 @@ watch(() => $1t.helpDialog.value.open, () => {
         min-height: 550px;
         width: 80%;
         min-width: 80%;
+    }
+}
+
+/* Mobile: a small icon tab on the right edge instead of a wide button */
+@media screen and (max-width: 1023px) {
+    .help-button-container {
+        right: -18px;
+        top: auto;
+        bottom: 42%;
+    }
+
+    .help-button {
+        opacity: 0.85;
+        min-height: 36px !important;
+        padding: 0 12px !important;
+    }
+
+    .help-button-label {
+        display: none;
+    }
+
+    .help-button .q-icon {
+        font-size: 22px !important;
+        padding: 0 !important;
+    }
+
+    .help-card {
+        width: 94vw !important;
+        min-width: 0 !important;
+        max-width: 94vw;
+        max-height: 86vh;
+        overflow-y: auto;
+        min-height: 0 !important;
+    }
+
+    .help-card .q-pa-lg {
+        padding: 12px !important;
+    }
+
+    .help-page-icon-forward {
+        left: calc(100% - 44px);
+    }
+
+    .help-page-icon-back {
+        right: calc(100% - 44px);
     }
 }
 @media screen and (min-width: 1200px) {

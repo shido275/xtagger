@@ -1,8 +1,8 @@
 <template>
-<div>
-    <div class='q-mt-xs q-mb-sm text-grey-5 row'>
+<div class='qt-page'>
+    <div class='qt-toolbar q-mt-xs q-mb-sm text-grey-5 row'>
         <!-- Search -->
-        <div class="col">
+        <div class="col qt-search">
             <q-input 
                 dense
                 v-model='filter'
@@ -16,9 +16,15 @@
                 </template>
             </q-input>
         </div>
+
+        <!-- Mobile: open the file and custom tag drawers -->
+        <div class="qt-mobile-actions items-center">
+            <q-btn round flat dense icon="mdi-folder-music-outline" size="md" color="grey-4" aria-label="Files" @click='$1t.openMobileDrawer("left")'></q-btn>
+            <q-btn round flat dense icon="mdi-tune-variant" size="md" color="grey-4" aria-label="Custom tags" @click='$1t.openMobileDrawer("right")'></q-btn>
+        </div>
     
         <!-- Sort -->
-        <div class='col-9 row q-pb-sm text-caption text-weight-medium bg-darker text-grey-6 text-capitalize justify-between clickable' :style='"margin-top: 13px"'>
+        <div class='col-9 qt-sort row q-pb-sm text-caption text-weight-medium bg-darker text-grey-6 text-capitalize justify-between clickable' :style='"margin-top: 13px"'>
             <span v-for='(option, i) in sortOptions' :key='"so"+i' @click='sort(option)' class='row q-pl-xs'>
                 <div :class='{"text-grey-4 clickable": sortOption == option}'>{{option}}</div>
                 <div v-if='sortOption == option'>
@@ -29,7 +35,7 @@
         </div>
 
         <!-- Dense tracks -->
-        <div class="col-1 clickable q-mr-md text-right">
+        <div class="col-1 qt-thin-toggle clickable q-mr-md text-right">
             <div class='q-pr-xs'>
                 <q-btn 
                     :icon='$1t.settings.value.quickTag.thinTracks ? "mdi-view-list" : "mdi-format-list-bulleted-square"' 
@@ -45,7 +51,7 @@
     </div>
 
     <!-- Stats -->
-    <div class='q-mx-lg text-grey-7 q-my-xs text-caption text-center'>
+    <div class='qt-stats q-mx-lg text-grey-7 q-my-xs text-caption text-center'>
         Loaded files: <span class='monospace text-bold'>{{$1t.quickTag.value.tracks.length}}</span>
         <span class='q-ml-md'>Filtered: </span><span class='monospace text-bold'>{{tracks.length}}</span>
         <span v-if='$1t.quickTag.value.failed.length != 0'><span class='q-ml-md'>Failed to load: </span>
@@ -64,7 +70,7 @@
     <div class='tracklist qt-full-height' v-if='$1t.quickTag.value.tracks.length > 0' ref='tracklist' :class='{"qt-height": $1t.quickTag.value.track}' @scroll='onScroll'>
         
         <!-- Tracklist -->
-        <div v-for='item in tracks' :key='item.path' v-if='!$1t.settings.value.quickTag.thinTracks'>
+        <div v-for='item in tracks' :key='item.path' v-if='$q.screen.lt.md || !$1t.settings.value.quickTag.thinTracks' class='qt-tile-wrap'>
             <q-intersection style='height: 116px;' @click.native='(e: MouseEvent) => trackClick(item, e)' once>
                 <QuickTagTile :track='item' :no-art-cache="noArtCacheList.includes(item.path)"></QuickTagTile>
                 <QuickTagContextMenu 
@@ -75,7 +81,7 @@
         </div>
         <!-- Thin tracks -->
         <div :style='`width: ${tracklistWidth}`'>
-            <div v-for='(item, i) in tracks' :key='item.path' v-if='$1t.settings.value.quickTag.thinTracks'>
+            <div v-for='(item, i) in tracks' :key='item.path' v-if='!$q.screen.lt.md && $1t.settings.value.quickTag.thinTracks'>
                 <q-intersection style='height: 32px;' @click.native='(e: MouseEvent) => trackClick(item, e)' once>
                     <QuickTagTileThin :track='item' :odd='i % 2 == 1'></QuickTagTileThin>
                     <QuickTagContextMenu 
@@ -99,11 +105,14 @@
         </div>
 
         <!-- No path selected -->
-        <div @click='selectFolder' v-if='!$1t.lock.value.locked'>
+        <div @click='selectFolder' v-if='!$1t.lock.value.locked' class='qt-empty'>
             <div class='text-center text-subtitle2 text-bold text-primary q-my-sm'>NO FOLDER SELECTED</div>
-            <div class='text-center text-subtitle2 text-grey-6'><span class='keybind-icon q-px-sm text-caption text-bold'>CLICK</span> here to select folder</div>
+            <div class='text-center text-subtitle2 text-grey-6 qt-click-hint'><span class='keybind-icon q-px-sm text-caption text-bold'>CLICK</span> here to select folder</div>
+            <div class='text-center q-mt-md qt-pick-folder'>
+                <q-btn color='primary' text-color='black' icon='mdi-folder-open' label='Choose music folder' class='q-px-lg' no-caps @click.stop='selectFolder'></q-btn>
+            </div>
             
-            <div class="q-pa-lg q-mt-lg">
+            <div class="q-pa-lg q-mt-lg qt-keybinds">
                 <div class="row q-py-xs text-caption text-grey-6 text-weight-medium text-right">
                     <div class="col">
                         Play / Pause:
@@ -202,6 +211,7 @@
                     filled
                     dense
                     label="Note tag"
+                    class='qt-note-input'
                     style='width: 256px;'
                     :model-value='$1t.quickTag.value.track.getNote()'
                     @update:model-value='(d: any) => $1t.quickTag.value.track!.setNote(d)'
@@ -478,7 +488,7 @@ function generatePlaylist() {
 // Scroll to track index
 const tracklist = ref<HTMLElement | undefined>();
 function scrollToIndex(index: number) {
-    if ($1t.settings.value.quickTag.thinTracks) {
+    if ($1t.settings.value.quickTag.thinTracks && !$q.screen.lt.md) {
         setVerticalScrollPosition(tracklist.value!, index * 33 - (tracklist.value!.clientHeight / 68) * 34, 250);
         return;
     }
@@ -717,5 +727,151 @@ watch($1t.quickTag.value.track, () => {
     background: transparent !important;
 }
 
+.qt-mobile-actions {
+    display: none;
+}
 
+.qt-pick-folder {
+    display: none;
+}
+
+/* Mobile / touch layout */
+@media (max-width: 1023px) {
+    .qt-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .qt-toolbar {
+        margin: 4px 0 2px !important;
+        padding: 0 6px;
+        flex-wrap: wrap;
+    }
+
+    .qt-search {
+        order: 1;
+        flex: 1 1 0;
+        max-width: none;
+        padding-left: 0 !important;
+    }
+
+    .qt-search-bar {
+        padding-left: 4px !important;
+    }
+
+    .qt-mobile-actions {
+        display: flex;
+        order: 2;
+        flex: 0 0 auto;
+    }
+
+    .qt-mobile-actions .q-btn {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 22px;
+    }
+
+    .qt-sort {
+        order: 3;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        justify-content: flex-start !important;
+        align-items: center;
+        margin-top: 2px !important;
+        padding: 0 8px 4px;
+        gap: 2px;
+    }
+
+    .qt-sort > span {
+        padding: 8px 8px;
+        font-size: 13px;
+        flex: 0 0 auto;
+        min-height: 36px;
+        align-items: center;
+    }
+
+    .qt-sort::-webkit-scrollbar {
+        display: none;
+    }
+
+    .qt-thin-toggle {
+        display: none !important;
+    }
+
+    .te-file {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+    }
+
+    .qt-stats {
+        margin: 2px 10px 4px !important;
+        line-height: 1.5;
+    }
+
+    .qt-page .qt-full-height,
+    .qt-page .qt-height {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+    }
+
+    /* Tablets: two or more tile columns */
+    @media (min-width: 600px) {
+        .qt-page .tracklist {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            align-content: start;
+            column-gap: 4px;
+            row-gap: 12px;
+            padding: 0 6px;
+        }
+        .qt-page .tracklist > .qt-tile-wrap {
+            min-width: 0;
+        }
+        .qt-page .tracklist > div:not(.qt-tile-wrap) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    /* Landscape phones: free vertical space for the track list */
+    @media (max-height: 480px) {
+        .app-footer .genre-bar {
+            display: none !important;
+        }
+    }
+
+    .qt-empty {
+        margin-top: 0 !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding-top: 10vh;
+    }
+
+    .qt-click-hint,
+    .qt-keybinds {
+        display: none !important;
+    }
+
+    .qt-pick-folder {
+        display: block;
+    }
+
+    .qt-pick-folder .q-btn {
+        min-height: 46px;
+        font-size: 15px;
+    }
+
+    .qt-note-input {
+        width: 100% !important;
+    }
+}
 </style>

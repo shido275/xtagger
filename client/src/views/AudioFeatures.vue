@@ -70,7 +70,7 @@
         <div class='text-subtitle2 text-bold text-primary custom-margin'>PROPERTIES</div>
         <div class='q-px-xl'>
             <!-- Header -->
-            <div class='row text-subtitle3 text-weight-medium q-mb-md text-grey-6'>
+            <div class='row text-subtitle3 text-weight-medium q-mb-md text-grey-6 af-props-header'>
                 <div class='col-1'>Include
                     <q-icon name='mdi-help-circle-outline' class='q-ml-xs q-mb-xs'>
                         <q-tooltip>
@@ -84,21 +84,21 @@
             </div>
 
             <div v-for='(_, key, i) in config.properties' :key='"P"+i'>
-                <div class='row'>
+                <div class='row af-prop-row'>
                     <!-- Enabled -->
-                    <div class='col-1'>
+                    <div class='col-1 af-prop-enabled'>
                         <q-checkbox v-model='config.properties[key].enabled' class='checkbox'></q-checkbox>
                     </div>
                     <!-- Title -->
-                    <div class='col-2'>
+                    <div class='col-2 af-prop-name'>
                         <q-badge outline color='primary'><span class='text-uppercase text-grey-3'>{{key}}</span></q-badge>
                     </div>
                     <!-- Tags -->
-                    <div class='col-6'>
+                    <div class='col-6 af-prop-tag'>
                         <TagFields dense v-model='config.properties[key].tag'></TagFields>
                     </div>
                     <!-- Range -->
-                    <div class='col-3 q-px-md'>
+                    <div class='col-3 q-px-md af-prop-range'>
                         <q-range 
                             label 
                             :min='0' 
@@ -133,10 +133,10 @@
         <div class='q-my-xl'></div>
 
         <!-- Start -->
-        <q-page-sticky position='bottom-right' :offset='[36, 32]'>
+        <q-page-sticky position='bottom-right' :offset='$q.screen.lt.md ? [14, 14] : [36, 32]'>
             <div class='row'>
                 <!-- CLI FAB -->
-                <div class='q-mr-md q-mt-md'>
+                <div class='q-mr-md q-mt-md af-cli-fab'>
                     <q-btn class='bg-grey-9' flat round icon='mdi-console' color='grey-4' @click='cliDialog = true'>
                         <q-tooltip anchor="top middle" self="bottom middle" :offset="[10, 10]">            
                             <span class='text-weight-medium'>CLI Version Config</span>
@@ -183,8 +183,10 @@ import { onMounted, ref } from 'vue';
 import { AudioFeaturesConfig } from '../scripts/settings';
 import { get1t } from '../scripts/onetagger';
 import { useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
 
 const $1t = get1t();
+const $q = useQuasar();
 const $router = useRouter();
 const playlist = ref<Playlist>({});
 const config = ref(new AudioFeaturesConfig());
@@ -269,6 +271,96 @@ onMounted(() => {
     background: #262828;
     margin-bottom: 4px;
     margin-left: 4px;
+}
+
+/* Mobile / touch layout */
+@media (max-width: 1023px) {
+    .af-content {
+        padding-bottom: 100px;
+    }
+
+    .af-content > .text-subtitle2,
+    .af-content > div {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    .af-content .q-px-xl {
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    .auth-container {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .auth-container .col-5 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .auth-container .q-btn {
+        width: 100%;
+        margin: 10px 0 0 0 !important;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .af-props-header {
+        display: none;
+    }
+
+    .af-prop-row {
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #2a2a2a;
+        row-gap: 4px;
+    }
+
+    .af-prop-enabled {
+        flex: 0 0 40px !important;
+        max-width: 40px !important;
+    }
+
+    .af-prop-name {
+        flex: 1 1 0 !important;
+        max-width: none !important;
+    }
+
+    .af-prop-tag {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        margin-top: 2px;
+    }
+
+    .af-prop-range {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        padding: 0 8px !important;
+    }
+
+    .af-content .column.flex-center > .q-toggle {
+        width: 100% !important;
+        max-width: 360px;
+        padding: 0 12px;
+    }
+
+    .af-content .column.flex-center > .q-toggle__label {
+        font-size: 14px;
+    }
+
+    .af-cli-fab {
+        display: none;
+    }
+
+    .af-content .q-page-sticky .q-btn {
+        width: 58px;
+        height: 58px;
+        font-size: 26px;
+    }
 }
 
 </style>

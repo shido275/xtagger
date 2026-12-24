@@ -1,11 +1,11 @@
 <template>
 <div>
     <q-card flat class='q-mx-md qt-tile' :class='{"bg-xtagger-icon": selected}'>
-        <div class='row qt-tile'>
+        <div class='row qt-tile qt-tile-inner'>
             <div class='selected-bar bg-primary' v-if='selected'></div>
-            <div class='row q-pt-md q-pl-md full-width full-height'>
+            <div class='row q-pt-md q-pl-md full-width full-height qt-tile-row'>
                 <!-- Art -->
-                <div class='col-1 qt-tile-main'>
+                <div class='col-1 qt-tile-main qt-art'>
                     <q-img 
                         :src='art' 
                         width='50px' 
@@ -19,13 +19,13 @@
                     </q-img>
                 </div>
                 <!-- Title -->
-                <div class='col-4 q-pl-sm'>
+                <div class='col-4 q-pl-sm qt-title'>
                     <span class='text-subtitle2 text-grey-4 text-weight-medium text-no-wrap title-span qt-tile-main'>{{track.title}}</span>
                     <span class='text-subtitle2 text-grey-6 text-weight-medium text-no-wrap title-span'>{{track.artists.join(", ")}}</span>
                 </div>
                 <!-- Details -->
-                <div class='col-7 row text-center text-subtitle2 text-weight-medium items-center'>
-                    <div class='col-3 qt-tile-col' @click='removeMood(track.mood)'>
+                <div class='col-7 row text-center text-subtitle2 text-weight-medium items-center qt-details'>
+                    <div class='col-3 qt-tile-col qt-mood' @click='removeMood(track.mood)'>
                         <!-- Mood -->
                         <q-chip 
                             v-if='getMood(track.mood)'
@@ -35,7 +35,7 @@
                             class='cursor-pointer'
                         ></q-chip>
                     </div>
-                    <div class='col-3 qt-tile-col'>
+                    <div class='col-3 qt-tile-col qt-rating'>
                         <!-- Track rating -->
                         <q-rating 
                             size='1.2em' 
@@ -45,7 +45,7 @@
                         ></q-rating>
                     </div>
 
-                    <div class='col-4 qt-tile-col text-grey-4 text-caption text-weight-bold'>
+                    <div class='col-4 qt-tile-col qt-genres text-grey-4 text-caption text-weight-bold'>
                         <!-- Genres -->
                         <div v-if='selected'>
                             <span 
@@ -61,12 +61,12 @@
 
                         <div class='text-grey-6 text-weight-medium monospace'>{{track.year}}</div>
                     </div>
-                    <div class='mt-3 col-1 qt-tile-col text-caption text-grey-4 text-weight-medium'>
+                    <div class='mt-3 col-1 qt-tile-col qt-meta text-caption text-grey-4 text-weight-medium'>
                         <span class='monospace' v-if='track.bpm'>{{track.bpm}}</span>
                         <br v-if='track.bpm && track.key'>
                         <span :style='keyColor(track.key)'>{{track.key}}</span>
                     </div>
-                    <div class='col-1 q-mt-xs'>
+                    <div class='col-1 q-mt-xs qt-empty'>
                         <!-- <q-btn round flat icon='mdi-dots-horizontal' color='primary'></q-btn> -->
                     </div>
                 </div>
@@ -75,7 +75,7 @@
         </div>
 
         <!-- Custom tags -->
-        <div class='row q-mx-sm no-wrap overflow-hidden custom-tag-chips text-subtitle2'>
+        <div class='row q-mx-sm no-wrap overflow-hidden custom-tag-chips text-subtitle2 qt-custom'>
             <div v-for='(tag, i) in track.getAllCustom()' :key='"qtc"+i'  @click='removeCustom(tag)'>
                 <q-chip 
                     icon='mdi-close'
@@ -236,6 +236,129 @@ const art = computed(() => `${httpUrl()}/thumb?path=${encodeURIComponent(track.v
 
 .mt-3 {
     margin-top: -40px;
+}
+
+/* Mobile / touch layout: the card becomes a two-line row */
+@media (max-width: 1023px) {
+    .qt-tile {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 5px 10px !important;
+        overflow: hidden;
+    }
+
+    .qt-tile-inner {
+        position: relative;
+    }
+
+    .qt-tile .selected-bar {
+        top: 0;
+        bottom: 0;
+        height: auto;
+        width: 4px;
+    }
+
+    .qt-tile-row {
+        height: auto !important;
+        flex-wrap: wrap;
+        padding: 10px 10px 6px 12px !important;
+    }
+
+    .qt-art {
+        flex: 0 0 52px !important;
+        max-width: 52px !important;
+        margin-top: 0 !important;
+    }
+
+    .qt-art .q-img {
+        width: 52px !important;
+        height: 52px !important;
+    }
+
+    .qt-title {
+        flex: 1 1 calc(100% - 52px) !important;
+        max-width: calc(100% - 52px) !important;
+        min-width: 0;
+        padding-left: 10px !important;
+        margin-top: 0 !important;
+    }
+
+    .qt-details {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        text-align: left;
+        margin-top: 8px;
+        row-gap: 4px;
+    }
+
+    .qt-tile-col,
+    .mt-3 {
+        margin-top: 0 !important;
+    }
+
+    .qt-mood {
+        flex: 0 0 auto !important;
+        max-width: none !important;
+        margin-right: 6px;
+    }
+
+    .qt-mood .q-chip {
+        margin: 0 !important;
+        font-size: 12px;
+        height: 26px;
+    }
+
+    .qt-rating {
+        flex: 0 0 auto !important;
+        max-width: none !important;
+        margin-right: 4px;
+    }
+
+    .qt-rating .q-rating {
+        font-size: 15px;
+        flex-wrap: nowrap !important;
+        width: max-content;
+    }
+
+    .qt-genres {
+        flex: 1 1 70px !important;
+        max-width: none !important;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .qt-meta {
+        flex: 0 0 auto !important;
+        max-width: none !important;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 0 2px;
+    }
+
+    .qt-meta br {
+        display: none;
+    }
+
+    .qt-empty {
+        display: none !important;
+    }
+
+    .qt-custom {
+        margin-top: 0 !important;
+        margin-left: 12px !important;
+        padding-bottom: 6px;
+    }
+
+    .qt-custom:empty {
+        display: none;
+    }
 }
 
 </style>

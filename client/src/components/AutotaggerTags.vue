@@ -139,6 +139,27 @@ function toggleTags(mode: string) {
 .tags {
     max-width: 40vw !important;
 }
+
+@media (max-width: 1023px) {
+    .tags {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding: 0 6px;
+        justify-content: flex-start !important;
+        column-gap: 8px;
+    }
+
+    .tag {
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .tag .q-checkbox__label {
+        font-size: 14px;
+    }
+}
 .doc-link {
     color: var(--q-color-primary);
 }

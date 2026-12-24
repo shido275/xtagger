@@ -123,4 +123,21 @@ const waveformBackground = computed(() => {
     animation-duration: 200ms;
 }
 
+@media (max-width: 1023px) {
+    .waveform {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+        white-space: nowrap;
+        overflow: hidden;
+        text-align: center;
+        line-height: 1;
+    }
+
+    .wavefont {
+        font-size: 22px;
+        margin: 0;
+    }
+}
+
 </style>

@@ -32,7 +32,7 @@
         <div v-for='file in files' :key='file.filename'>
             <div 
                 class='clickable te-file' 
-                @click='(file.dir || file.playlist) ? loadFiles(file.filename) : loadFiles(file.path)'
+                @click='selectEntry(file)'
                 :class='{"text-primary": isSelected(file.path), "text-grey-5": !isSelected(file.path)}'
             >
                 <q-icon size='xs' class='q-mb-xs text-grey-5' v-if='!file.dir && !file.playlist' name='mdi-music'></q-icon>
@@ -61,6 +61,12 @@ const editPath = ref(false);
 
 function loadFiles(f?: string) {
     $1t.send('quickTagFolder', {path: path.value, subdir: f});
+}
+
+// Open a folder; on mobile, close the drawer so the loaded tracks show
+function selectEntry(file: any) {
+    loadFiles(file.dir || file.playlist ? file.filename : file.path);
+    $1t.closeMobileDrawers();
 }
 
 function browse() {

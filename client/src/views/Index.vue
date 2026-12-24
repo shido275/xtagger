@@ -18,8 +18,8 @@
         </div>
 
         <div class="getting-started-cards flex flex-center column" style="min-height: 50px; width: 100%;">
-            <div class="fit row no-wrap row justify-center content-center" style="overflow: hidden;">
-                <div class="text-subtitle1">
+            <div class="welcome-cards fit row justify-center content-center">
+                <div class="text-subtitle1 welcome-card">
                     <q-card class='col-3 rounded-borders' style="max-width: 400px; margin-left: 25px; margin-right: 25px;">
                         <q-card-section>
                             <div class='col-3 text-primary text-bold text-subtitle2'>AUTO TAG</div>
@@ -33,7 +33,7 @@
                     </q-card>                    
                 </div>
 
-                <div class="text-subtitle1" style="overflow: auto;">
+                <div class="text-subtitle1 welcome-card" style="overflow: auto;">
                     <q-card class='col-3 rounded-borders' style="max-width: 400px; margin-left: 25px; margin-right: 25px;">
                         <q-card-section>
                             <div class='col-3 text-primary text-bold text-subtitle2'>AUDIO FEATURES</div>
@@ -46,7 +46,7 @@
                     </q-card>
                 </div>
                 
-                <div class="text-subtitle1" style="overflow: auto;">
+                <div class="text-subtitle1 welcome-card" style="overflow: auto;">
                     <q-card class='col-3 rounded-borders' style="max-width: 400px; margin-left: 25px; margin-right: 25px;">
                         <q-card-section>
                             <div class='col-3 text-primary text-bold text-subtitle2'>QUICK TAG</div>
@@ -63,7 +63,7 @@
                     </q-card>                    
                 </div>
 
-                <div class="text-subtitle1" style="overflow: auto;">
+                <div class="text-subtitle1 welcome-card" style="overflow: auto;">
                     <q-card class='col-3 rounded-borders' style="max-width: 400px; margin-left: 25px; margin-right: 25px;">
                         <q-card-section>
                             <div class='col-3 text-primary text-bold text-subtitle2'>AUTO RENAME</div>
@@ -132,9 +132,64 @@ function help(route: string) {
     margin-top: 30px;
     max-width: 100%;  
 }
+.welcome-cards {
+    flex-wrap: nowrap;
+    width: 100%;
+}
 .bottom-line {
     position: absolute;
     bottom: 35px;    
+}
+
+/* Mobile / touch layout: cards in one column, page scrolls */
+@media (max-width: 1023px) {
+    .index-container {
+        overflow-y: auto;
+        overflow-x: hidden;
+        height: auto;
+        min-height: 100%;
+        padding: 0 12px 24px;
+    }
+
+    .index-container .bg-image {
+        opacity: 0.35;
+    }
+
+    .index-container img[src*="logo.svg"] {
+        height: 84px !important;
+        margin-top: 12px !important;
+    }
+
+    .welcome-cards {
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+
+    .welcome-cards .welcome-card {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 520px;
+    }
+
+    .welcome-cards .q-card {
+        max-width: none !important;
+        width: 100%;
+        margin: 6px 0 !important;
+        background: #202020; 
+    }
+
+    .bottom-line {
+        position: static;
+        flex-wrap: wrap;
+        margin-top: 16px;
+        width: 100%;
+    }
+
+    .bottom-line > .col {
+        flex: 0 0 100%;
+        max-width: 100% !important;
+        margin: 4px 0 !important;
+    }
 }
 .bg-image {
     max-width: 100%;    

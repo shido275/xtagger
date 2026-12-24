@@ -85,7 +85,7 @@
 
     <!-- Single page -->
     <div v-if='$1t.settings.value.autoTaggerSinglePage' class='text-center'>
-        <div class='row q-mx-xl'>
+        <div class='row q-mx-xl at-single'>
             <div class='col q-px-xl'>
                 <AutotaggerTags class='q-mt-md'></AutotaggerTags>
                 <AutotaggerAdvanced class='q-mt-md'></AutotaggerAdvanced>
@@ -94,7 +94,7 @@
                 <div class='q-mt-md text-subtitle2 text-bold text-primary'>PROFILES</div>
                 <div class='text-subtitle2 text-grey-6'>Save, create, delete profiles</div>
                 <div class='row justify-center'>
-                    <AutotaggerProfile style='width: 400px;' class='q-mt-md' v-if='$1t.settings.value.showAutoTaggerProfiles'></AutotaggerProfile>
+                    <AutotaggerProfile style='width: 400px;' class='q-mt-md at-profile' v-if='$1t.settings.value.showAutoTaggerProfiles'></AutotaggerProfile>
                 </div>
                 <div class='q-my-lg'></div>
                 <div class='q-mt-md text-subtitle2 text-bold text-primary'>SELECT PLATFORMS</div>
@@ -107,10 +107,10 @@
     </div>
 
     <!-- Start FAB -->
-    <q-page-sticky position='bottom-right' :offset='[36, 32]'>
+    <q-page-sticky position='bottom-right' :offset='$q.screen.lt.md ? [14, 14] : [36, 32]'>
         <div class='row'>
             <!-- CLI FAB -->
-            <div class='q-mr-md q-mt-md'>
+            <div class='q-mr-md q-mt-md at-cli-fab'>
                 <q-btn flat round icon='mdi-console' color='grey-8' @click='cliDialog = true'>
                     <q-tooltip anchor="top middle" self="bottom middle" :offset="[10, 10]">            
                         <span>CLI Version Config</span>
@@ -146,6 +146,7 @@
 <script lang='ts' setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
 import { get1t } from '../scripts/onetagger';
 
 import AutotaggerPlatforms from '../components/AutotaggerPlatforms.vue';
@@ -156,6 +157,7 @@ import AutotaggerProfile from '../components/AutotaggerProfile.vue';
 import CliDialog from '../components/CliDialog.vue';
 
 const $1t = get1t();
+const $q = useQuasar();
 const $router = useRouter();
 const step = ref(0);
 const cliDialog = ref(false);
@@ -237,5 +239,79 @@ const canStart = computed(() => (($1t.config.value.path || ($1t.autoTaggerPlayli
     height: 64px;
     bottom: 0%;
     background-color: var(--q-accent);
+}
+
+/* Mobile / touch layout */
+@media (max-width: 1023px) {
+    .at-cli-fab {
+        display: none;
+    }
+
+    .q-stepper__header .q-stepper__tab {
+        padding: 8px 4px;
+        flex: 1 1 50%;
+        min-width: 0;
+    }
+
+    .q-stepper__label {
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .q-stepper__title {
+        font-size: 12px;
+    }
+
+    .q-stepper__step-inner {
+        padding: 16px 8px 90px !important;
+    }
+
+    .step {
+        min-height: calc(100vh - 100px - 64px);
+        max-height: calc(100vh - 100px - 64px);
+    }
+
+    .q-stepper__nav {
+        padding-bottom: 8px;
+    }
+
+    .q-stepper__nav .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .at-stepper-bar {
+        height: 60px;
+        padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    }
+
+    .at-stepper-bar .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .at-single {
+        flex-wrap: wrap;
+        margin: 0 !important;
+    }
+
+    .at-single > .col {
+        flex: 0 0 100%;
+        max-width: 100%;
+        padding: 0 8px !important;
+    }
+
+    .at-profile {
+        width: 100% !important;
+        max-width: 360px;
+    }
+
+    .q-page-sticky .q-btn.fab {
+        width: 58px;
+        height: 58px;
+        font-size: 26px;
+    }
 }
 </style>

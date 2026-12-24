@@ -162,4 +162,46 @@ onMounted(() => {
     overflow-y: scroll;
     height: 400px;
 }
+
+@media (max-width: 1023px) {
+    .folder-browser {
+        width: 92vw;
+        height: 80vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .folder-browser > .q-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 12px !important;
+    }
+
+    .folder-list {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+    }
+
+    .folder-browser .q-tree__node {
+        padding: 2px 0;
+    }
+
+    .folder-browser .q-tree__node-header {
+        min-height: 36px;
+        font-size: 15px;
+    }
+
+    .folder-browser .q-tree__children {
+        padding-left: 16px;
+    }
+
+    .folder-browser .q-btn {
+        min-height: 44px;
+        min-width: 64px;
+        font-size: 14px;
+    }
+}
 </style>

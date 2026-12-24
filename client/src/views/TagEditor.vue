@@ -5,7 +5,8 @@
         <!-- File browser -->
         <div 
             @contextmenu.prevent="" 
-            class='q-px-md q-pt-md bg-darker' 
+            v-if='!mobile || !file'
+            class='q-px-md q-pt-md bg-darker te-browser' 
             :class='{"col-4": !$1t.settings.value.tagEditorDouble, "col-3": $1t.settings.value.tagEditorDouble}'
             style='max-height: 100%; overflow-y: scroll;'
         >
@@ -54,7 +55,7 @@
         <div 
             @contextmenu.prevent="" 
             class='col-3 bg-darker q-px-md q-pt-sm' 
-            v-if='$1t.settings.value.tagEditorDouble'
+            v-if='!mobile && $1t.settings.value.tagEditorDouble'
             style='max-height: 100%; overflow-y: scroll;'
         >
             <div class='bg-darker separator'></div>
@@ -97,16 +98,23 @@
 
         <!-- Tags -->
         <div 
+            v-if='!mobile || file'
+            class='te-tags'
             :class='{"col-8": !$1t.settings.value.tagEditorDouble, "col-6": $1t.settings.value.tagEditorDouble}'
             style='max-height: 100%; overflow-y: scroll;'>
+            <!-- Mobile: back to the file list -->
+            <div v-if='mobile' class='te-mobile-bar row items-center'>
+                <q-btn flat dense icon='mdi-arrow-left' label='Files' no-caps color='primary' @click='backToFiles'></q-btn>
+                <div class='col text-right text-grey-5 text-caption monospace ellipsis'>{{ file.filename }}</div>
+            </div>
             <div v-if='!file' class='justify-center items-center content-center row full-height'>
                 
                 <div class='col-12 text-subtitle2 text-bold text-primary text-center q-my-sm'>NO FILE SELECTED</div><br>
                 <span class='text-center text-subtitle2 text-grey-6'>Tip: <span class='keybind-icon q-px-sm text-caption text-bold'>CLICK</span> the path to open a folder and select an audio file</span>
             </div>
 
-            <div v-if='file' class='q-px-md'>
-                <div class='text-center q-py-md text-subtitle2 text-grey-5 monospace'>{{file.filename}}</div>
+            <div v-if='file' class='q-px-md te-tags-content'>
+                <div class='text-center q-py-md text-subtitle2 text-grey-5 monospace te-filename'>{{file.filename}}</div>
 
                 <!-- Picard metadata -->
                 <div class='q-mt-md'>
@@ -130,12 +138,12 @@
                                 </div>
                                 <q-input v-model='field.value' filled dense type='textarea' class='full-width' @change='onPicardChange(field.id)'></q-input>
                             </div>
-                            <div v-else class='row q-my-xs items-center'>
-                                <div class='col-4 text-body2 text-primary text-weight-medium q-pr-xs' style='overflow: hidden; text-overflow: ellipsis;'>
+                            <div v-else class='row q-my-xs items-center te-row te-row-stack'>
+                                <div class='col-4 text-body2 text-primary text-weight-medium q-pr-xs te-row-label' style='overflow: hidden; text-overflow: ellipsis;'>
                                     {{field.name}}
                                     <span class='text-grey-5 monospace text-caption q-pl-xs'>{{field.id}}</span>
                                 </div>
-                                <q-input v-model='field.value' filled dense class='col-8' @change='onPicardChange(field.id)'></q-input>
+                                <q-input v-model='field.value' filled dense class='col-8 te-row-input' @change='onPicardChange(field.id)'></q-input>
                             </div>
                         </template>
                     </div>
@@ -145,8 +153,8 @@
                     </div>
                 </div>
                 <div class='q-mt-md'>
-                    <div v-for='(tag, i) in Object.keys(file.tags)' :key='i' class='row q-my-sm'>
-                        <div class='col-3 text-body2 text-uppercase text-primary text-weight-medium q-mt-sm q-pr-xs' style='text-overflow: ellipsis; overflow: hidden;'>
+                    <div v-for='(tag, i) in Object.keys(file.tags)' :key='i' class='row q-my-sm te-row te-row-stack'>
+                        <div class='col-3 text-body2 text-uppercase text-primary text-weight-medium q-mt-sm q-pr-xs te-row-label' style='text-overflow: ellipsis; overflow: hidden;'>
                             
                             <span v-if='ABSTRACTIONS[tag]'><span class='text-uppercase text-primary text-weight-medium'>{{ABSTRACTIONS[tag]}} </span><span class="text-grey-4 monospace text-caption"> {{tag}}</span></span>
                             <span v-if='!ABSTRACTIONS[tag]'>{{tag}}</span>
@@ -157,11 +165,11 @@
                             v-model='file.tags[tag]'
                             filled
                             dense
-                            class='col-8'
+                            class='col-8 te-row-input'
                             @change='onChange(tag)'
                         ></q-input>
 
-                        <div class='col-1 q-pl-md q-pt-xs'>
+                        <div class='col-1 q-pl-md q-pt-xs te-row-delete'>
                             <q-btn round dense flat @click='removeTag(tag)'>
                                 <q-icon name='mdi-delete' class='text-red'></q-icon>
                             </q-btn>
@@ -171,10 +179,10 @@
                 <q-separator class='q-mx-auto' :style='"max-width: 513px; margin-top: 40px;"' inset color="dark"/>
                 
                 <!-- Add new tag -->
-                <div class='row q-mt-lg' style='margin-top: 40px;'>
-                    <div class='col-3 q-pt-sm text-weight-medium text-grey-4 text-body2'>Add new text tag</div>
-                    <TagField tageditor class='col-8' dense :format='tagFormat!' @update:model-value='newTag = $event'></TagField>
-                    <div class='col-1 q-pl-md q-pt-xs'>
+                <div class='row q-mt-lg te-row te-row-stack' style='margin-top: 40px;'>
+                    <div class='col-3 q-pt-sm text-weight-medium text-grey-4 text-body2 te-row-label'>Add new text tag</div>
+                    <TagField tageditor class='col-8 te-row-input' dense :format='tagFormat!' @update:model-value='newTag = $event'></TagField>
+                    <div class='col-1 q-pl-md q-pt-xs te-row-delete'>
                         <q-btn round dense flat @click='addNewTag'>
                             <q-icon name='mdi-plus' class='text-primary'></q-icon>
                         </q-btn>
@@ -217,12 +225,12 @@
                         </q-btn>
                     </div>
                     <div>
-                        <div v-for='(comment, i) in file.id3.comments' :key='"comm"+i' class='row q-py-sm'>
+                        <div v-for='(comment, i) in file.id3.comments' :key='"comm"+i' class='row q-py-sm te-row-comment'>
                             <q-input
                                 filled
                                 dense
                                 label='Language'
-                                class='col-2'
+                                class='col-2 te-comment-lang'
                                 v-model='file.id3.comments[i].lang'
                                 maxlength='3'
                                 @change='id3CommentsChange'
@@ -231,7 +239,7 @@
                                 filled
                                 dense
                                 label='Description'
-                                class='col-4 q-pl-sm'
+                                class='col-4 q-pl-sm te-comment-desc'
                                 v-model='file.id3.comments[i].description'
                                 @change='id3CommentsChange'
                             ></q-input>
@@ -239,11 +247,11 @@
                                 filled
                                 dense
                                 label='Text'
-                                class='col-5 q-pl-sm'
+                                class='col-5 q-pl-sm te-comment-text'
                                 v-model='file.id3.comments[i].text'
                                 @change='id3CommentsChange'
                             ></q-input>
-                            <div class='col-1 q-pl-md q-pt-xs'>
+                            <div class='col-1 q-pl-md q-pt-xs te-row-delete'>
                                 <q-btn round dense flat @click='removeID3Comment(i)'>
                                     <q-icon name='mdi-delete' class='text-red'></q-icon>
                                 </q-btn>
@@ -260,12 +268,12 @@
                     </div>
                     <div>
                         <div v-for='(lyric, i) in file.id3.unsync_lyrics' :key='"uslt"+i' class='q-py-sm'>
-                            <div class='row'>
+                            <div class='row te-row-uslt'>
                                 <q-input
                                     filled
                                     dense
                                     label='Language'
-                                    class='col-3'
+                                    class='col-3 te-uslt-lang'
                                     v-model='file.id3.unsync_lyrics[i].lang'
                                     maxlength='3'
                                     @change='id3USLTChange'
@@ -274,11 +282,11 @@
                                     filled
                                     dense
                                     label='Description'
-                                    class='col-8 q-pl-md'
+                                    class='col-8 q-pl-md te-uslt-desc'
                                     v-model='file.id3.unsync_lyrics[i].description'
                                     @change='id3USLTChange'
                                 ></q-input>
-                                <div class='col-1 q-pl-md q-pt-xs'>
+                                <div class='col-1 q-pl-md q-pt-xs te-row-delete'>
                                     <q-btn round dense flat @click='removeID3USLT(i)'>
                                         <q-icon name='mdi-delete' class='text-red'></q-icon>
                                     </q-btn>
@@ -304,12 +312,12 @@
                                 <q-icon name='mdi-plus' color='primary'></q-icon>
                             </q-btn>
                         </div>
-                        <div v-if='file.id3.popularimeter' class='row q-py-sm'>
+                        <div v-if='file.id3.popularimeter' class='row q-py-sm te-row-popm'>
                             <q-input
                                 filled
                                 dense
                                 label='Email'
-                                class='col-4'
+                                class='col-4 te-popm-email'
                                 v-model='file.id3.popularimeter.email'
                                 @change='id3POPMChange'
                             ></q-input>
@@ -318,12 +326,12 @@
                                 dense
                                 type='number'
                                 label='Play count'
-                                class='col-3 q-pl-sm'
+                                class='col-3 q-pl-sm te-popm-count'
                                 v-model='file.id3.popularimeter.counter'
                                 maxlength='9'
                                 @change='id3POPMChange'
                             ></q-input>
-                            <div class='col-4 q-pl-md'>
+                            <div class='col-4 q-pl-md te-popm-slider'>
                                 <q-slider
                                     :min='0'
                                     :max='255'
@@ -334,7 +342,7 @@
                                     @change='id3POPMChange'
                                 ></q-slider>
                             </div>
-                            <div class='col-1 q-pl-md q-pt-xs'>
+                            <div class='col-1 q-pl-md q-pt-xs te-row-delete'>
                                 <q-btn round dense flat @click='removePOPM'>
                                     <q-icon name='mdi-delete' class='text-red'></q-icon>
                                 </q-btn>
@@ -355,8 +363,8 @@
             </div>
 
             <!-- Save, Manual tag -->
-            <q-page-sticky position='bottom-right' :offset='[36, 18]'>
-                <div class='row'>
+            <q-page-sticky position='bottom-right' :offset='mobile ? [10, 10] : [36, 18]'>
+                <div class='row te-save-btns'>
                     <q-btn dense
                         push
                         @click='manualTagPath = file.path'
@@ -381,7 +389,7 @@
 
     <!-- Album art dialog -->
     <q-dialog v-model='showAlbumArt' @hide='albumArt = null'>
-        <q-img :src='albumArt' style='max-width: 50%;'></q-img>
+        <q-img class='te-art-preview' :src='albumArt' style='max-width: 50%;'></q-img>
     </q-dialog>
 
     <!-- Add album art dialog -->
@@ -394,13 +402,13 @@
 
     <!-- MusicBrainz lookup (Picard) -->
     <q-dialog v-model='picardLookupOpen'>
-        <q-card style='min-width: 720px; max-width: 820px;'>
+        <q-card class='te-picard-card' style='min-width: 720px; max-width: 820px;'>
             <q-card-section>
                 <div class='text-subtitle2 q-mb-xs text-bold text-center text-primary'>MUSICBRAINZ LOOKUP</div>
                 <div class='text-caption text-grey-6 text-center q-mb-md'>Search MusicBrainz and load release metadata, Picard style</div>
-                <div class='row q-col-gutter-sm'>
-                    <q-input class='col-9' dense filled v-model='picardQuery' label='Search MusicBrainz' @keyup.enter='picardSearch'></q-input>
-                    <div class='col-3'>
+                <div class='row q-col-gutter-sm te-picard-search'>
+                    <q-input class='col-9 te-picard-input' dense filled v-model='picardQuery' label='Search MusicBrainz' @keyup.enter='picardSearch'></q-input>
+                    <div class='col-3 te-picard-btn'>
                         <q-btn class='full-width' dense push color='primary' :loading='picardSearchBusy' :disable='picardSearchBusy || picardLoadBusy' @click='picardSearch' label='Search'></q-btn>
                     </div>
                 </div>
@@ -496,6 +504,7 @@ import TagEditorAlbumArt from '../components/TagEditorAlbumArt.vue';
 
 const $1t = get1t();
 const $q = useQuasar();
+const mobile = computed(() => $q.screen.lt.md);
 const path = ref($1t.settings.value.path);
 const files = ref<any[]>([]);
 const originalFiles = ref<any[]>([]);
@@ -1007,6 +1016,12 @@ function removePOPM() {
     Saving and backend
 */
 
+// Mobile: return from the tags back to the file list
+function backToFiles() {
+    if (file.value && $1t.settings.value.tagEditorAutosave) save();
+    file.value = undefined;
+}
+
 // Save to file
 function save() {
     $1t.send('tagEditorSave', {
@@ -1203,7 +1218,188 @@ onDeactivated(() => {
 .separator {
     width: 2px; 
     margin-left: -17px; 
-    position: absolute;
+    position: absolute; 
     height: 100%;
+}
+
+/* Mobile / touch layout: one pane at a time (files, then tags) */
+@media (max-width: 1023px) {
+    .te-browser,
+    .te-tags {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        width: 100%;
+    }
+
+    .te-browser {
+        padding: 10px 12px !important;
+    }
+
+    .te-mobile-bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        min-height: 48px;
+        padding: 0 6px;
+        background: #181818;
+        border-bottom: 1px solid #2c2c2c;
+    }
+
+    .te-mobile-bar .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .te-filename {
+        display: none;
+    }
+
+    .te-tags-content {
+        padding: 0 12px 96px !important;
+    }
+
+    /* Picard fields, all tags and the add tag row: label above the field */
+    .te-row-stack {
+        flex-wrap: wrap;
+    }
+
+    .te-row-label {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        margin: 0 0 2px !important;
+        padding: 0 2px !important;
+        font-size: 13px;
+    }
+
+    .te-row-input {
+        flex: 1 1 100px !important;
+        max-width: none !important;
+        min-width: 0;
+        width: auto;
+    }
+
+    .te-row-delete {
+        flex: 0 0 40px !important;
+        max-width: 40px !important;
+        padding: 0 !important;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .te-row-delete .q-btn {
+        min-width: 40px;
+        min-height: 40px;
+        font-size: 22px;
+    }
+
+    /* ID3 comment rows: language + description + delete, then text */
+    .te-row-comment {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 4px;
+    }
+
+    .te-comment-lang {
+        flex: 0 0 78px !important;
+        max-width: 78px !important;
+    }
+
+    .te-comment-desc {
+        flex: 1 1 0 !important;
+        max-width: none !important;
+        padding-left: 6px !important;
+    }
+
+    .te-row-comment .te-row-delete {
+        order: 3;
+    }
+
+    .te-comment-text {
+        order: 4;
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        padding-left: 0 !important;
+    }
+
+    /* USLT rows */
+    .te-row-uslt {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 4px;
+    }
+
+    .te-uslt-lang {
+        flex: 0 0 82px !important;
+        max-width: 82px !important;
+    }
+
+    .te-uslt-desc {
+        flex: 1 1 0 !important;
+        max-width: none !important;
+        padding-left: 6px !important;
+    }
+
+    /* POPM row */
+    .te-row-popm {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 4px;
+    }
+
+    .te-popm-email {
+        flex: 1 1 0 !important;
+        max-width: none !important;
+    }
+
+    .te-row-popm .te-row-delete {
+        order: 2;
+    }
+
+    .te-popm-count {
+        order: 3;
+        flex: 0 0 112px !important;
+        max-width: 112px !important;
+        padding-left: 0 !important;
+    }
+
+    .te-popm-slider {
+        order: 4;
+        flex: 1 1 100px !important;
+        max-width: none !important;
+        padding-left: 8px !important;
+    }
+
+    /* MusicBrainz Lookup dialog */
+    .te-picard-card {
+        min-width: 0 !important;
+        max-width: 94vw !important;
+        width: 94vw;
+    }
+
+    .te-picard-search {
+        row-gap: 6px;
+    }
+
+    .te-picard-input,
+    .te-picard-btn {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .te-picard-btn .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .te-art-preview {
+        max-width: 88vw !important;
+    }
+
+    .te-save-btns .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+        padding: 0 20px;
+    }
 }
 </style>

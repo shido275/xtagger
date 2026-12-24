@@ -50,16 +50,16 @@
 
         <q-layout v-else view="hHh lpR fFf" class="bg-background">
             <!-- Header -->
-            <q-header class="bg-darker text-white" height-hint="98">
-                <q-toolbar class="row justify-between">
-                    <div class="col-2 row" style="height: 58px">
-                        <img src="./assets/icon.png" height="42" @click="home" class="logo q-mt-sm" :class="{ spin: $1t.lock.value.locked }" />
-                        <LogoText class='q-mt-sm q-ml-xs'></LogoText>
+            <q-header class="bg-darker text-white app-header-wrap" height-hint="98">
+                <div class="app-header">
+                    <div class="header-brand row items-center">
+                        <img src="./assets/icon.png" @click="home" class="logo" :class="{ spin: $1t.lock.value.locked }" />
+                        <LogoText class='logo-text'></LogoText>
                     </div>
-                    
-                    <div class="col-8">
-                        <q-tabs style="padding-top: 8px">
-                            <q-route-tab :disable="$1t.lock.value.locked" to="/" class="text-weight-bolder" @click="hideSide">
+
+                    <div class="header-tabs">
+                        <q-tabs class="app-tabs" style="padding-top: 8px">
+                            <q-route-tab :disable="$1t.lock.value.locked" to="/" class="text-weight-bolder" aria-label="Home" @click="hideSide">
                                 <q-icon name="mdi-home" size="sm"></q-icon>
                             </q-route-tab>
                             <q-route-tab :disable="$1t.lock.value.locked" to="/autotagger" class="text-weight-bolder" @click="hideSide" >Auto tag</q-route-tab >
@@ -71,11 +71,11 @@
                     </div>
 
                     <!-- Settings -->
-                    <div class="col-2 row justify-end items-center">
-                        <q-btn v-if="native" flat round dense icon="mdi-lan-connect" @click="openServerDialog"></q-btn>
-                        <q-btn flat round dense icon="mdi-cog" @click="settings = true" ></q-btn>
+                    <div class="header-actions row items-center">
+                        <q-btn v-if="native" flat round dense icon="mdi-lan-connect" aria-label="Connection" @click="openServerDialog"></q-btn>
+                        <q-btn flat round dense icon="mdi-cog" aria-label="Settings" @click="settings = true" ></q-btn>
                     </div>
-                </q-toolbar>
+                </div>
             </q-header>
 
             <!-- Help button -->
@@ -83,10 +83,18 @@
 
             <!-- Drawers -->
             <div v-if='$1t.info.value.ready'>
-                <q-drawer :breakpoint="1000" v-model="left" side="left" :width="200" >
+                <q-drawer :breakpoint="1000" v-model="left" side="left" :width="drawerSize" :behavior="drawerBehavior">
+                    <div v-if="mobile" class="mobile-drawer-head row items-center justify-between q-px-md">
+                        <span class="text-subtitle2 text-primary text-bold">Files</span>
+                        <q-btn flat round icon="mdi-close" aria-label="Close" @click="left = false"></q-btn>
+                    </div>
                     <QuickTagFileBrowser v-if='left'></QuickTagFileBrowser>
                 </q-drawer>
-                <q-drawer :breakpoint="1000" v-model="right" side="right" :width="200" >
+                <q-drawer :breakpoint="1000" v-model="right" side="right" :width="drawerSize" :behavior="drawerBehavior">
+                    <div v-if="mobile" class="mobile-drawer-head row items-center justify-between q-px-md">
+                        <span class="text-subtitle2 text-primary text-bold">Custom tags</span>
+                        <q-btn flat round icon="mdi-close" aria-label="Close" @click="right = false"></q-btn>
+                    </div>
                     <QuickTagRight></QuickTagRight>
                 </q-drawer>
             </div>
@@ -109,7 +117,7 @@
 
 
             <!-- Footer -->
-            <q-footer reveal class="bg-darker text-white" v-if="footer">
+            <q-footer reveal class="bg-darker text-white app-footer" v-if="footer">
                 
                 <div v-if='isRoute("quicktag")'>
                     <QuickTagMoods v-if="$1t.quickTag.value.track"></QuickTagMoods>
@@ -254,6 +262,11 @@ const serverDialog = ref(false);
 const serverInput = ref(getServerUrl());
 const serverError = ref("");
 
+// Phone and tablet layout (Quasar md breakpoint is 1024px)
+const mobile = computed(() => $q.screen.lt.md);
+const drawerBehavior = computed(() => (mobile.value ? 'mobile' : 'default'));
+const drawerSize = computed(() => (mobile.value ? Math.min(Math.round($q.screen.width * 0.86), 380) : 200));
+
 // Hide/Show footer and drawer
 function hideSide() {
     left.value = false;
@@ -262,9 +275,32 @@ function hideSide() {
 };
 
 function showSide() {
-    left.value = true;
-    right.value = true;
+    // On phones the drawers are overlays: keep them closed until asked for
+    if (mobile.value) {
+        left.value = false;
+        right.value = false;
+    } else {
+        left.value = true;
+        right.value = true;
+    }
     footer.value = true;
+}
+
+// QuickTag mobile toolbar opens one drawer at a time
+function openMobileDrawer(side: string) {
+    if (side === 'left') {
+        right.value = false;
+        left.value = true;
+    } else {
+        left.value = false;
+        right.value = true;
+    }
+}
+
+function closeMobileDrawers() {
+    if (!mobile.value) return;
+    left.value = false;
+    right.value = false;
 }
 
 // Navigate to homepage
@@ -418,12 +454,18 @@ function settingsClosed() {
 }
 
 function setWaveformWidth() {
-    document.documentElement.style.setProperty('--waveform-wave', Math.min(Math.round(20 + ((window.innerWidth - 1200) / 10)), 70).toString());
+    // Narrow screens use a compact waveform, like the desktop layout at its minimum size
+    const wave = window.innerWidth < 1024 ? 40 : Math.min(Math.round(20 + ((window.innerWidth - 1200) / 10)), 70);
+    document.documentElement.style.setProperty('--waveform-wave', wave.toString());
 }
 
 // Setup
 onMounted(() => {
     $q.dark.set(true);
+
+    // QuickTag view buttons open and close the side drawers on mobile
+    $1t.openMobileDrawer = openMobileDrawer;
+    $1t.closeMobileDrawers = closeMobileDrawers;
 
     // Handle resize to apply min height/width
     setWaveformWidth();
@@ -431,7 +473,8 @@ onMounted(() => {
         // Fix waveform
         setWaveformWidth();
         
-        if (!native && (window.innerHeight < 550 || window.innerWidth < 1200)) {
+        // Narrow screens use the mobile layout, so only warn on desktop-sized widths
+        if (!native && window.innerWidth >= 1024 && (window.innerHeight < 550 || window.innerWidth < 1200)) {
             sizeDialog.value = true;
         } else {
             sizeDialog.value = false;
@@ -503,8 +546,140 @@ onUpdated(() => {
     min-height: 100vh;
 }
 
+/* Header */
+.app-header {
+    display: flex;
+    align-items: center;
+    height: 58px;
+    padding: 0 8px;
+}
+
+.header-brand {
+    width: 16.5%;
+    height: 58px;
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.header-brand .logo {
+    height: 42px;
+    margin-top: 8px;
+}
+
+.header-brand .logo-text {
+    margin-top: 8px;
+    margin-left: 4px;
+}
+
+.header-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.header-actions {
+    width: 16.5%;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+}
+
+.header-actions .q-btn {
+    margin: 0 2px;
+}
+
 .logo {
     cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+    .app-header-wrap {
+        padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    }
+
+    .app-header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 0 4px;
+    }
+
+    .header-brand {
+        order: 1;
+        flex: 1 1 auto;
+        height: 48px;
+        width: auto;
+    }
+
+    .header-brand .logo {
+        height: 34px;
+        margin-top: 0;
+    }
+
+    .header-brand .logo-text {
+        height: 28px;
+        margin-top: 0;
+    }
+
+    .header-actions {
+        order: 2;
+        width: auto;
+    }
+
+    .header-actions .q-btn {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 22px;
+    }
+
+    .header-tabs {
+        order: 3;
+        flex: 0 0 100%;
+        width: 100%;
+    }
+
+    .app-tabs {
+        padding-top: 0 !important;
+    }
+
+    .app-tabs .q-tab {
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 13px;
+        flex: 0 0 auto;
+    }
+
+    .app-tabs .q-tab .q-icon {
+        font-size: 22px;
+    }
+
+    /* Swipe the tab strip sideways on small screens */
+    .app-tabs .q-tabs__content {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .app-tabs .q-tabs__content::-webkit-scrollbar {
+        display: none;
+    }
+
+    .app-tabs .q-tabs__arrows {
+        display: none !important;
+    }
+
+    .app-footer {
+        padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    }
+
+    .mobile-drawer-head {
+        height: calc(48px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+        padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+        border-bottom: 1px solid #2c2c2c;
+    }
+
+    .mobile-drawer-head .q-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 
 .fade-enter-active,

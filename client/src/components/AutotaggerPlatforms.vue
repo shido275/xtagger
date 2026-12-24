@@ -143,6 +143,32 @@ onMounted(() => {
     min-width: 400px;
     user-select: none;
 }
+
+@media (max-width: 1023px) {
+    .card {
+        min-width: 0 !important;
+        width: 100%;
+        max-width: 100% !important;
+        margin: 6px 0 !important;
+    }
+
+    .card .q-card__section {
+        padding: 10px;
+    }
+
+    .card .q-card__section--horiz > .q-card__section:first-child {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .card .text-h6 {
+        font-size: 17px;
+    }
+
+    .card img {
+        height: 42px !important;
+    }
+}
 .cb svg {
     color: #000;
 }

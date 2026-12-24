@@ -1,7 +1,7 @@
 <template>
 <div class='text-center'>
 
-    <div class='q-py-lg' v-if='!$1t.lock.value.locked'>
+    <div class='q-py-lg rn-content' v-if='!$1t.lock.value.locked'>
         <div style='max-width: 800px; margin: auto;'>
             <!-- Input and output folders -->
             <div class='text-subtitle2 text-bold text-primary'>SELECT INPUT / OUTPUT</div>
@@ -28,7 +28,7 @@
             <div class='text-subtitle2 text-bold text-primary custom-margin'>TEMPLATE</div>
                 <div class='text-subtitle2 text-grey-6'>Enter dynamic content and/or static content. More info?<span class='keybind-icon q-px-sm text-caption text-bold'>CLICK</span> <span class="text-weight-bold text-caption"><q-icon style='padding-bottom: 3px;' name='mdi-help-circle-outline'></q-icon> HELP</span> on the right</div>
             
-            <div style='margin-top: -25px;'>
+            <div class='template-wrap' style='margin-top: -25px;'>
                 <div class='fake-cursor' :style='cursorStyle'>|</div>
                 <div class='template-text'>
                     <span v-if='config.template' v-html='highlighted'></span>
@@ -36,6 +36,7 @@
                 </div>
                 <input
                     class='template-input monospace' 
+                    placeholder='Filename template'
                     spellcheck="false"
                     ref='templateInputElem'
                     @blur='onBlur'
@@ -94,7 +95,7 @@
         <div class='full-width'>            
             <div class='q-mt-md q-mb-sm text-subtitle2 text-bold text-primary custom-margin'>PREVIEW</div>
             <div v-for='(file, i) in preview' :key='"prev"+i'>
-                <div class='text-caption monospace text-grey-5 q-my-md'>{{file[1]}}</div>
+                <div class='text-caption monospace text-grey-5 q-my-md preview-line'>{{file[1]}}</div>
                 
             </div>
         </div>
@@ -126,7 +127,7 @@
     </div>
 
     <!-- Start FAB -->
-    <q-page-sticky position='bottom-right' :offset='[36, 34]'>
+    <q-page-sticky position='bottom-right' :offset='$q.screen.lt.md ? [14, 14] : [36, 34]'>
         <div class='row'>
             <div>
                 <q-btn 
@@ -473,6 +474,10 @@ watch(() => config.value.template, () => {
     color: #ffffff00;
 }
 
+.template-input::placeholder {
+    color: transparent;
+}
+
 .template-input-placeholder {
     color: #ffffffb2;
     border-style: none;
@@ -544,5 +549,66 @@ watch(() => config.value.template, () => {
     background: #262828;
     margin-bottom: 4px;
     margin-left: 4px;
+}
+
+/* Mobile / touch layout: use a normal text field instead of the overlay cursor */
+@media (max-width: 1023px) {
+    .rn-content {
+        padding: 12px 0 96px !important;
+    }
+
+    .rn-content .q-mt-lg,
+    .rn-content .q-pt-lg {
+        margin-top: 12px !important;
+        padding-top: 0 !important;
+    }
+
+    .rn-content .text-subtitle2 {
+        padding: 0 12px;
+    }
+
+    .template-wrap {
+        margin: 8px 12px 0 !important;
+    }
+
+    .template-input {
+        width: 100%;
+        color: #ffffff;
+        padding: 14px 12px;
+        font-size: 16px !important;
+    }
+
+    .template-input::placeholder {
+        color: #ffffffb2;
+    }
+
+    .template-text,
+    .fake-cursor,
+    .suggestions-box {
+        display: none !important;
+    }
+
+    .preview-line {
+        padding: 0 12px;
+        overflow-wrap: anywhere;
+        margin: 6px 0 !important;
+    }
+
+    .rn-content .q-toggle {
+        width: 100% !important;
+        max-width: 340px;
+        padding: 0 12px;
+        margin-bottom: 2px;
+    }
+
+    .rn-content .q-toggle__label {
+        font-size: 14px;
+    }
+
+    .rn-content .q-page-sticky .q-btn {
+        width: 58px;
+        height: 58px;
+        font-size: 26px;
+    }
 }
 </style>

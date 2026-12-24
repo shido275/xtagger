@@ -104,6 +104,8 @@ class OneTagger {
 
     // SHOULD BE OVERWRITTEN
     quickTagUnfocus() {}
+    openMobileDrawer(_: string) {}
+    closeMobileDrawers() {}
     onTaggingDone(_: any) {}
     onQuickTagEvent(_: any, __?: any) {}
     onQuickTagBrowserEvent(_: any) {}
@@ -464,6 +466,7 @@ class OneTagger {
         // Quicktag path
         if (json.context == 'qt') {
             this.settings.value.path = json.path;
+            this.closeMobileDrawers();
             this.onQuickTagBrowserEvent({action: 'pathUpdate'});
             this.loadQuickTag();
         }

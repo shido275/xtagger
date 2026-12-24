@@ -44,6 +44,16 @@ if ($1t.info.value.os == 'windows') {
     height: 420px;
 }
 
+@media (max-width: 1023px) {
+    .cli-card {
+        min-width: 0;
+        width: 94vw;
+        height: auto;
+        max-height: 86vh;
+        overflow-y: auto;
+    }
+}
+
 .code {
     width: 100%;
     overflow-y: scroll;

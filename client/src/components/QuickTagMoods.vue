@@ -42,4 +42,31 @@ function moodSelect(mood: QuickTagMood) {
 .pointer {
     cursor: pointer;    
 }
+
+@media (max-width: 1023px) {
+    .moods {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding: 2px 6px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .moods::-webkit-scrollbar {
+        display: none;
+    }
+
+    .moods > div {
+        flex: 0 0 auto;
+        margin: 0 3px !important;
+    }
+
+    .moods .q-chip {
+        margin: 0 !important;
+        min-height: 32px;
+        font-size: 13px;
+        max-width: none !important;
+    }
+}
 </style>

@@ -73,4 +73,31 @@ function onMouseLeave() {
     height: 5px !important;
 }
 
+@media (max-width: 1023px) {
+    .genre-bar {
+        height: 38px;
+    }
+
+    .genre-bar-container {
+        padding-top: 0 !important;
+        align-items: center;
+    }
+
+    .genre-bar-container > div {
+        flex: 0 0 auto;
+    }
+
+    .genre-bar-container > div > div {
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+        margin: 0 8px 0 0 !important;
+        font-size: 15px;
+    }
+
+    .genre-bar-container::-webkit-scrollbar:horizontal {
+        display: none;
+    }
+}
+
 </style>

@@ -1,5 +1,5 @@
 <template>
-<div class='text-left q-pt-xs' style='max-width: 450px; margin:auto;'>
+<div class='text-left q-pt-xs at-advanced' style='max-width: 450px; margin:auto;'>
     <q-list>
         <!-- Overwrite tags -->
         <AdvancedSettingsToggle 
@@ -421,5 +421,21 @@ onMounted(() => {
 .custom-sep-advanced {
     min-width: 600px;
     margin-left: -75px;    
+}
+
+@media (max-width: 1023px) {
+    .at-advanced {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .at-advanced .list {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .at-advanced .q-btn {
+        min-height: 40px;
+    }
 }
 </style>

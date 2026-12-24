@@ -1,6 +1,6 @@
 <template>
 <q-dialog v-model='show' persistent>
-<q-card style='min-width: 650px; min-height: 50vh;' class='q-pa-lg'>
+<q-card class='manualtag-card q-pa-lg' style='min-width: 650px; min-height: 50vh;'>
 
     <!-- Title -->
     <q-card-section>
@@ -138,7 +138,7 @@
 
 <!-- Error list -->
 <q-dialog v-model='errorList'>
-<q-card style='min-width: 420px;'>
+<q-card class='manualtag-errors' style='min-width: 420px;'>
     <!-- Title -->
     <q-card-section>
         <div class='q-mt-md text-subtitle2 text-bold text-center text-red'>ERRORS</div>
@@ -283,5 +283,31 @@ watch(path!, () => {
     background: #262828;
     margin-bottom: 4px;
     margin-left: 4px;
+}
+
+@media (max-width: 1023px) {
+    .manualtag-card {
+        min-width: 0 !important;
+        width: 96vw;
+        max-width: 96vw;
+        max-height: 92vh;
+        padding: 8px !important;
+    }
+
+    .manualtag-card .manualtag-results {
+        height: 62vh;
+        min-height: 30vh;
+    }
+
+    .manualtag-errors {
+        min-width: 0 !important;
+        width: 92vw;
+        max-width: 92vw;
+    }
+
+    .manualtag-card .q-btn {
+        min-height: 44px;
+        font-size: 14px;
+    }
 }
 </style>

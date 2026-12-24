@@ -663,4 +663,43 @@ watch(props, () => {
     min-width: 601px;
     margin-inline-start: -10%;
 }
+
+@media (max-width: 1023px) {
+    .parent-card {
+        width: 96vw !important;
+        min-width: 0 !important;
+        height: 90vh !important;
+        max-height: 90vh !important;
+        overflow-y: auto;
+        padding: 8px !important;
+    }
+
+    .parent-card > .q-card__section {
+        padding: 8px;
+    }
+
+    .parent-card .q-tab {
+        padding: 10px 6px !important;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    .parent-card .q-tabs .q-tab__label {
+        white-space: normal;
+        text-align: center;
+    }
+
+    .parent-card .q-input, .parent-card .q-select {
+        max-width: 100%;
+    }
+
+    .parent-card .q-btn {
+        min-height: 40px;
+    }
+
+    .custom-sep {
+        min-width: 0 !important;
+        margin-inline-start: 0 !important;
+    }
+}
 </style>

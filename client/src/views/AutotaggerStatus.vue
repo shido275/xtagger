@@ -1,5 +1,5 @@
 <template>
-<div class='text-center'>
+<div class='text-center status-page'>
 
     <div class='text-subtitle1 text-bold text-primary q-mt-md'>TAGGING STATUS</div>
 
@@ -296,5 +296,55 @@ onMounted(() => {
     width: 100%;
     position: absolute;
     bottom: 0px;
+}
+
+@media (max-width: 1023px) {
+    .status-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .status-page > .row {
+        flex: 0 0 auto;
+    }
+
+    .status-page .list {
+        max-width: 100%;
+        width: 100%;
+        margin: 0;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .status-page .list > .row {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    .status-page .list > .row > .col {
+        flex: 1 1 44%;
+        max-width: calc(50% - 8px);
+    }
+
+    .status-page .status-list,
+    .status-page .status-list-done {
+        flex: 1 1 auto;
+        height: auto !important;
+        min-height: 0;
+    }
+
+    .status-page .q-page-sticky .q-btn {
+        width: 58px;
+        height: 58px;
+        font-size: 26px;
+    }
+
+    .status-page .q-btn {
+        min-height: 44px;
+    }
 }
 </style>

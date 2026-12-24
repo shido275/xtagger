@@ -210,3 +210,113 @@ code {
 ::-webkit-scrollbar-corner {
     background-color: transparent !important;
 }
+/* ------------------------------------------------------------------
+   Mobile / touch layout (phones and tablets: Quasar width < 1024px)
+   The desktop layout has a 1200px minimum window size, so every width
+   below 1024px is a touch screen.
+   ------------------------------------------------------------------ */
+@media (max-width: 1023px) {
+    html, body {
+        overscroll-behavior: none;
+    }
+
+    * {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .clickable, button, .q-btn, .q-tab, .q-chip, .q-checkbox, .q-toggle, .q-item, .q-expansion-item__container > div {
+        touch-action: manipulation;
+    }
+
+    /* 16px fields stop the mobile WebView from zooming when a field gets focus */
+    .q-field__native, .q-field__input, .q-field__prefix, .q-field__suffix,
+    input, textarea, select {
+        font-size: 16px !important;
+    }
+
+    .q-field--dense .q-field__control,
+    .q-field--dense .q-field__marginal {
+        height: 44px;
+    }
+
+    /* Textarea fields keep their automatic height */
+    .q-field--auto-height .q-field__control,
+    .q-field--auto-height .q-field__marginal {
+        height: auto !important;
+    }
+
+    .q-field--dense .q-field__label {
+        top: 11px;
+    }
+
+    /* Dialogs never leave the screen */
+    .q-dialog__inner > .q-card {
+        max-width: 94vw;
+    }
+
+    .q-dialog__inner--minimized > div {
+        max-width: 94vw;
+    }
+
+    /* Lists and trees: bigger rows to tap */
+    .te-file {
+        padding: 8px 6px;
+        font-size: 14px;
+    }
+
+    .q-checkbox, .q-toggle {
+        min-height: 40px;
+    }
+
+    .q-checkbox__label, .q-toggle__label {
+        font-size: 14px;
+    }
+
+    /* Compact scrollbars on touch screens */
+    ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    /* Autotagger forms use large desktop gutters */
+    .q-px-xl {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    .q-mx-xl {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    .input, .select {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .input > .col-10, .select > .col-10 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .input > .col-1, .select > .col-1 {
+        display: none;
+    }
+
+    /* Toggles with long labels */
+    .q-toggle {
+        max-width: 100%;
+    }
+
+    /* Platform repository dialog */
+    .platforms-repo-card {
+        min-width: 0 !important;
+        width: 94vw;
+        max-width: 94vw;
+        padding: 8px !important;
+    }
+
+    .platforms-repo-card .repo-list {
+        height: 58vh !important;
+    }
+}

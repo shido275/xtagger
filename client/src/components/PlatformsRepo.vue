@@ -1,6 +1,6 @@
 <template>
 <q-dialog ref="dialogRef" @hide="onDialogHide">
-<q-card class="q-pa-md" style='min-width: 570px;'>
+<q-card class="q-pa-md platforms-repo-card" style='min-width: 570px;'>
 
     <!-- Title -->
     <q-card-section>
@@ -8,7 +8,7 @@
     </q-card-section>
 
     <!-- Platforms -->
-    <div style='overflow-y: scroll; height: 480px;'>
+    <div class='repo-list' style='overflow-y: scroll; height: 480px;'>
         <div v-for="platform in platforms">
             <q-card flat class='bg-darker q-ma-md'>
                 <q-card-section horizontal class='row justify-between'>

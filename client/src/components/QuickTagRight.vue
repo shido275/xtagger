@@ -1,6 +1,6 @@
 <template>
 
-<div class='q-pa-md'>
+<div class='q-pa-md quicktag-right'>
     <!-- Note -->
     <div class='full-width row justify-center q-my-xs'>
             <q-btn outline color='primary' class='text-caption' v-if='$1t.quickTag.value.track' @click='$1t.onQuickTagEvent("onNoteTag")'>         
@@ -111,5 +111,29 @@ function addNewTag() {
 }
 .hide-expand-icon {
     display: none !important;
+}
+
+@media (max-width: 1023px) {
+    .quicktag-right {
+        padding: 6px 12px 24px !important;
+    }
+
+    .quicktag-right .q-checkbox {
+        min-height: 40px;
+    }
+
+    .quicktag-right .q-checkbox__label {
+        font-size: 15px;
+    }
+
+    .quicktag-right .add-custom-btn {
+        position: static;
+        margin: 0 0 8px 4px;
+    }
+
+    .quicktag-right > .row .q-btn {
+        min-height: 44px;
+        font-size: 13px;
+    }
 }
 </style>

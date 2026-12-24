@@ -107,7 +107,10 @@ function wsUrl(): string {
         const base = nativeBaseUrl();
         return base ? `${base.replace(/^http/i, 'ws')}/ws` : '';
     }
-    return import.meta.env.DEV ? `ws://${window.location.hostname}:36913/ws` : `ws://${window.location.host}/ws`;
+    if (import.meta.env.DEV) return `ws://${window.location.hostname}:36913/ws`;
+    // Use wss when the page is HTTPS, e.g. behind a reverse proxy or tunnel
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${window.location.host}/ws`;
 }
 
 // Returns the HTTP server URL

@@ -1,4 +1,5 @@
-# Unreleased
+# 1.9.2
+**(24.12.2026)**
 
 ### Edit Tags:
 - Added "Submit to MusicBrainz": send the ISRC, genre tags and the release barcode from the edited file to MusicBrainz

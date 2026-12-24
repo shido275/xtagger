@@ -12,8 +12,8 @@
 !define PRODUCT_NAME "XTagger"
 !define PRODUCT_DESCRIPTION "Cross-platform music tagger for DJs. A fork of OneTagger."
 !define COPYRIGHT "XTagger contributors. Based on OneTagger by Marekkon5."
-!define PRODUCT_VERSION "1.9.1.0"
-!define SETUP_VERSION 1.9.1.0
+!define PRODUCT_VERSION "1.9.2.0"
+!define SETUP_VERSION 1.9.2.0
 
 ;-------------------------------------------------------------------------------
 ; Attributes

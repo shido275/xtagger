@@ -1,6 +1,6 @@
 [package]
 name = "xtagger"
-version = "1.9.2"
+version = "1.9.3"
 edition = "2021"
 description = "XTagger - cross-platform music tagger for DJs. A fork of OneTagger."
 keywords = ["gui", "audio"]
@@ -40,7 +40,7 @@ name = "XTagger"
 identifier = "io.github.shido275.xtagger"
 icon = ["../../assets/32x32.png", "../../assets/128x128.png", "../../assets/128x128@2x.png", 
     "../../assets/icon.icns", "../../assets/icon.ico"]
-version = "1.9.2"
+version = "1.9.3"
 resources = []
 copyright = "Copyright (c) 2022 Marekkon5 (OneTagger), 2026 XTagger contributors. Licensed under GPL-3.0."
 category = "Music"

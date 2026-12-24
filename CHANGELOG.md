@@ -1,4 +1,5 @@
-# Unreleased
+# 1.9.3
+**(24.12.2026)**
 
 ### Mobile:
 - Fixed the Android app not starting in 1.9.2: the built-in engine library needs the C++ runtime (`libc++_shared.so`), which the APK now ships; the engine also links it directly

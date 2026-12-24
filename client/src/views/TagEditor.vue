@@ -110,11 +110,14 @@
 
                 <!-- Picard metadata -->
                 <div class='q-mt-md'>
-                    <div class='row items-center justify-between'>
+                    <div class='row items-center justify-between q-col-gutter-xs'>
                         <div class='text-uppercase text-primary text-weight-medium'>
                             Metadata <span class="text-grey-4 monospace text-caption q-pl-xs">Picard</span>
                         </div>
-                        <q-btn dense push color='primary' class='rounded-borders q-px-sm q-py-xs text-black text-weight-medium text-caption' label='MusicBrainz Lookup' @click='openPicardLookup'></q-btn>
+                        <div class='row q-gutter-xs'>
+                            <q-btn dense push color='primary' class='rounded-borders q-px-sm q-py-xs text-black text-weight-medium text-caption' label='MusicBrainz Lookup' @click='openPicardLookup'></q-btn>
+                            <q-btn dense push color='primary' class='rounded-borders q-px-sm q-py-xs text-black text-weight-medium text-caption' label='Submit to MusicBrainz' @click='openMusicBrainzSubmit'></q-btn>
+                        </div>
                     </div>
                     <div class='q-mt-sm'>
                         <template v-for='field in file.picard' :key='"picard-"+field.id'>
@@ -429,6 +432,54 @@
         </q-card>
     </q-dialog>
 
+    <!-- Submit to MusicBrainz -->
+    <q-dialog v-model='mbSubmitOpen'>
+        <q-card style='width: 560px; max-width: 95vw;'>
+            <q-card-section>
+                <div class='text-subtitle2 q-mb-xs text-bold text-center text-primary'>SUBMIT TO MUSICBRAINZ</div>
+                <div class='text-caption text-grey-6 text-center q-mb-md'>Send ISRCs, genre tags and the release barcode to MusicBrainz</div>
+
+                <div class='text-uppercase text-primary text-weight-medium q-mb-xs'>MusicBrainz account</div>
+                <div class='row q-col-gutter-sm'>
+                    <q-input class='col-12 col-sm-6' dense filled v-model='mbUsername' label='Username'></q-input>
+                    <q-input class='col-12 col-sm-6' dense filled v-model='mbToken' label='Token' type='password' autocomplete='off'></q-input>
+                </div>
+                <div class='text-caption text-grey-6 q-mt-xs'>
+                    Create an application token on the
+                    <span class='clickable text-primary' @click='$1t.url("https://musicbrainz.org/account/applications")'>MusicBrainz applications page</span>.
+                </div>
+
+                <div class='text-uppercase text-primary text-weight-medium q-mt-md q-mb-xs'>Recording</div>
+                <div v-if='mbRecordingId' class='text-body2 text-grey-4 q-mb-sm'>
+                    {{picardValue('artist')}}<span v-if='picardValue("artist") && picardValue("title")'> — </span>{{picardValue('title')}}
+                    <div class='text-grey-6 monospace text-caption'>{{mbRecordingId}}</div>
+                </div>
+                <div v-else class='text-body2 text-grey-6 q-mb-sm'>
+                    No MusicBrainz recording ID in this file. Use MusicBrainz Lookup first. ISRCs and tags need it.
+                </div>
+                <div class='row q-col-gutter-sm'>
+                    <q-input class='col-12 col-sm-6' dense filled v-model='mbIsrc' label='ISRC' :disable='!mbRecordingId'></q-input>
+                    <q-input class='col-12 col-sm-6' dense filled v-model='mbTags' label='Genre tags (comma separated)' :disable='!mbRecordingId'></q-input>
+                </div>
+
+                <div class='text-uppercase text-primary text-weight-medium q-mt-md q-mb-xs'>Release</div>
+                <q-input dense filled v-model='mbBarcode' label='Barcode (GTIN)' :disable='!mbReleaseId'></q-input>
+                <div v-if='!mbReleaseId' class='text-caption text-grey-6 q-mt-xs'>
+                    No MusicBrainz release ID in this file. Use MusicBrainz Lookup first. The barcode needs it.
+                </div>
+
+                <div class='text-caption text-grey-6 q-mt-sm'>
+                    Tags are added as upvotes on the recording. ISRCs and barcodes go to the MusicBrainz edit queue.
+                </div>
+                <div v-if='mbError' class='text-body2 text-red q-mt-sm'>{{mbError}}</div>
+            </q-card-section>
+            <q-card-section class='row justify-end q-gutter-sm'>
+                <q-btn flat color='red' @click='mbSubmitOpen = false' label='Close' :disable='mbSubmitBusy'></q-btn>
+                <q-btn push color='primary' text-color='black' class='text-weight-medium' @click='musicBrainzSubmit' label='Submit' :loading='mbSubmitBusy' :disable='mbSubmitBusy'></q-btn>
+            </q-card-section>
+        </q-card>
+    </q-dialog>
+
 </div>
 </template>
 
@@ -463,6 +514,14 @@ const picardQuery = ref('');
 const picardResults = ref<any[]>([]);
 const picardSearchBusy = ref(false);
 const picardLoadBusy = ref(false);
+const mbSubmitOpen = ref(false);
+const mbSubmitBusy = ref(false);
+const mbUsername = ref('');
+const mbToken = ref('');
+const mbIsrc = ref('');
+const mbTags = ref('');
+const mbBarcode = ref('');
+const mbError = ref('');
 
 
 function loadFiles(f?: string) {
@@ -643,6 +702,10 @@ function picardValue(id: string) {
     return f ? f.value : '';
 }
 
+// MusicBrainz IDs used for submissions
+const mbRecordingId = computed(() => picardValue('musicbrainz_recordingid').trim());
+const mbReleaseId = computed(() => picardValue('musicbrainz_albumid').trim());
+
 function removePicardChange(id: string) {
     const i = changes.value.findIndex((c) => c.type == 'picard' && c.field == id);
     if (i != -1) changes.value.splice(i, 1);
@@ -702,6 +765,63 @@ function openPicardLookup() {
     picardLookupOpen.value = true;
     if (picardQuery.value)
         picardSearch();
+}
+
+/*
+    Submit to MusicBrainz
+*/
+function openMusicBrainzSubmit() {
+    if (!file.value) return;
+    mbUsername.value = $1t.settings.value.musicbrainzUsername ?? '';
+    mbToken.value = $1t.settings.value.musicbrainzToken ?? '';
+    mbIsrc.value = picardValue('isrc');
+    mbTags.value = picardValue('genre');
+    mbBarcode.value = picardValue('barcode');
+    mbError.value = '';
+    mbSubmitOpen.value = true;
+}
+
+function splitCommaList(value: string) {
+    return value.split(',').map((v) => v.trim()).filter((v) => v.length > 0);
+}
+
+function musicBrainzSubmit() {
+    if (!file.value || mbSubmitBusy.value) return;
+    const username = mbUsername.value.trim();
+    const token = mbToken.value.trim();
+    const isrcs = splitCommaList(mbIsrc.value);
+    const tags = splitCommaList(mbTags.value);
+    const barcode = mbBarcode.value.trim();
+    mbError.value = '';
+    if (!username || !token) {
+        mbError.value = 'Enter your MusicBrainz username and token.';
+        return;
+    }
+    if ((isrcs.length > 0 || tags.length > 0) && !mbRecordingId.value) {
+        mbError.value = 'This file has no MusicBrainz recording ID. Use MusicBrainz Lookup first.';
+        return;
+    }
+    if (barcode && !mbReleaseId.value) {
+        mbError.value = 'This file has no MusicBrainz release ID. Use MusicBrainz Lookup first.';
+        return;
+    }
+    if (isrcs.length == 0 && tags.length == 0 && !barcode) {
+        mbError.value = 'Nothing to submit. Add an ISRC, genre tags or a barcode first.';
+        return;
+    }
+    $1t.settings.value.musicbrainzUsername = username;
+    $1t.settings.value.musicbrainzToken = token;
+    $1t.saveSettings(false);
+    mbSubmitBusy.value = true;
+    $1t.send('tagEditorMusicBrainzSubmit', {
+        recordingId: mbRecordingId.value || null,
+        releaseId: mbReleaseId.value || null,
+        isrcs,
+        tags,
+        barcode: barcode || null,
+        username,
+        token
+    });
 }
 
 function picardSearch() {
@@ -966,6 +1086,36 @@ function wsCallback(e: any) {
             }
             applyPicardResult(e);
             break;
+        case 'tagEditorMusicBrainzSubmit': {
+            mbSubmitBusy.value = false;
+            if (e.error) {
+                mbError.value = e.error;
+                break;
+            }
+            const r = e.result ?? {};
+            const parts: string[] = [];
+            if (r.tags) parts.push(`${r.tags} tag${r.tags == 1 ? '' : 's'}`);
+            if (r.isrcs) parts.push(`${r.isrcs} ISRC${r.isrcs == 1 ? '' : 's'}`);
+            if (r.barcode) parts.push('barcode');
+            if (r.errors && r.errors.length > 0) {
+                mbError.value = r.errors.join(' ');
+                if (parts.length > 0) {
+                    $q.notify({
+                        message: 'Submitted to MusicBrainz: ' + parts.join(', '),
+                        timeout: 4000,
+                        position: 'top-right'
+                    });
+                }
+                break;
+            }
+            mbSubmitOpen.value = false;
+            $q.notify({
+                message: parts.length > 0 ? 'Submitted to MusicBrainz: ' + parts.join(', ') : 'Nothing was submitted',
+                timeout: 4000,
+                position: 'top-right'
+            });
+            break;
+        }
         // Internal callback
         case '_tagEditorSave':
             save();

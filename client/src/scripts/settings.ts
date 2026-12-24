@@ -28,6 +28,8 @@ class Settings {
     tagEditorCustom: string[] = [];
     tagEditorAutosave: boolean =  false;
     tagEditorPlayer: boolean =  false;
+    musicbrainzUsername?: string;
+    musicbrainzToken?: string;
 
     // Read from json
     static fromJson(data: any): Settings {

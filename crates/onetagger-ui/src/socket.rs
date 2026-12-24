@@ -72,6 +72,15 @@ enum Action {
     TagEditorSave { changes: TagChanges },
     TagEditorPicardSearch { query: String },
     TagEditorPicardLoad { release_id: String, recording_id: String, track_id: Option<String> },
+    TagEditorMusicBrainzSubmit {
+        recording_id: Option<String>,
+        release_id: Option<String>,
+        isrcs: Vec<String>,
+        tags: Vec<String>,
+        barcode: Option<String>,
+        username: String,
+        token: String
+    },
 
     RenamerSyntaxHighlight { template: String },
     RenamerAutocomplete { template: String },
@@ -609,6 +618,29 @@ async fn handle_message(text: &str, websocket: &mut WebSocket, context: &mut Soc
                 Err(error) => {
                     send_socket(websocket, json!({
                         "action": "tagEditorPicardLoad",
+                        "error": error
+                    })).await.ok();
+                }
+            }
+        },
+        // Submit tags, ISRCs and barcode to MusicBrainz
+        Action::TagEditorMusicBrainzSubmit { recording_id, release_id, isrcs, tags, barcode, username, token } => {
+            let submission = onetagger_platforms::musicbrainz::MusicBrainzSubmission {
+                recording_id, release_id, isrcs, tags, barcode
+            };
+            let result = tokio::task::spawn_blocking(move || onetagger_platforms::musicbrainz::submit(&username, &token, &submission)).await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()));
+            match result {
+                Ok(result) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorMusicBrainzSubmit",
+                        "result": result
+                    })).await.ok();
+                }
+                Err(error) => {
+                    send_socket(websocket, json!({
+                        "action": "tagEditorMusicBrainzSubmit",
                         "error": error
                     })).await.ok();
                 }

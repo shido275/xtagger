@@ -28,6 +28,7 @@ Cross-platform music tagger for DJs, written in Rust, Vue.js and Quasar.
 - **Lyrics** (synced and unsynced) from Musixmatch and LRCLIB in Auto Tag, Manual Tag and Quick Tag.
 - **Edit Tags** with a Picard-style metadata panel. It writes tag names that match MusicBrainz Picard for ID3, Vorbis and MP4 files.
 - **MusicBrainz lookup** in Edit Tags: search recordings, pick a release, load tags and fetch the front cover from the Cover Art Archive.
+- **Submit to MusicBrainz** in Edit Tags: send ISRCs, genre tags and the release barcode from the file to MusicBrainz with your MusicBrainz account and application token.
 - **Audio Features** from Spotify, based on ISRC or exact match.
 - **Quick Tag** for fast keyboard tagging of energy, mood, genre and your own tags. Manual Tag finds metadata per track.
 - **Auto Rename** with filename templates.

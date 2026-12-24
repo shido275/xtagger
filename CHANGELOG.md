@@ -1,5 +1,9 @@
 # Unreleased
 
+### Edit Tags:
+- Added "Submit to MusicBrainz": send the ISRC, genre tags and the release barcode from the edited file to MusicBrainz
+- Uses a MusicBrainz account with an application token (HTTP Digest login); tags are added as upvotes, ISRCs and barcodes go to the edit queue
+
 ### Mobile:
 - Added standalone mode: the Android and iOS apps can run the XTagger engine on the device, without a computer
 - Added a first-start choice between "Use on this device" and "Connect to a server"; the connection button switches modes later

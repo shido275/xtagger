@@ -1,3 +1,12 @@
+# Unreleased
+
+### Mobile:
+- Fixed the Android app not starting in 1.9.2: the built-in engine library needs the C++ runtime (`libc++_shared.so`), which the APK now ships; the engine also links it directly
+- Fixed the built-in engine not using the music folder when file access is granted after the first start
+- Fixed the app trying an old engine address when the engine fails to start; it now shows the error screen
+- Android: the file access screen and link buttons now open on the UI thread
+
+
 # 1.9.2
 **(24.12.2026)**
 

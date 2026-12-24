@@ -26,6 +26,8 @@ import java.io.File;
 @CapacitorPlugin(name = "XTaggerEngine")
 public class XTaggerEnginePlugin extends Plugin {
     static {
+        // oboe (audio backend) is C++: load the packaged C++ runtime first
+        System.loadLibrary("c++_shared");
         System.loadLibrary("xtagger_engine");
     }
 
@@ -73,21 +75,24 @@ public class XTaggerEnginePlugin extends Plugin {
 
     @PluginMethod
     public void requestStorage(PluginCall call) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                intent.setData(Uri.parse("package:" + getContext().getPackageName()));
-                getActivity().startActivity(intent);
-            } catch (Exception e) {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                getActivity().startActivity(intent);
+        // Plugin methods run off the UI thread; the system screens need the UI thread
+        getActivity().runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                    intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                    getActivity().startActivity(intent);
+                } catch (Exception e) {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                    getActivity().startActivity(intent);
+                }
+            } else {
+                ActivityCompat.requestPermissions(getActivity(), new String[] {
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
+                }, 4701);
             }
-        } else {
-            ActivityCompat.requestPermissions(getActivity(), new String[] {
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE
-            }, 4701);
-        }
+        });
         call.resolve();
     }
 
@@ -98,10 +103,17 @@ public class XTaggerEnginePlugin extends Plugin {
             call.reject("Missing url");
             return;
         }
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
-        call.resolve();
+        // Plugin methods run off the UI thread; startActivity needs the UI thread
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+                call.resolve();
+            } catch (Throwable t) {
+                call.reject(t.getMessage() != null ? t.getMessage() : "Cannot open the link");
+            }
+        });
     }
 
     private boolean hasStorageAccess() {

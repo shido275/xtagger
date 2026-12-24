@@ -155,7 +155,11 @@ jobs:
           cargo ndk -P 24 -t arm64-v8a -t x86_64 -o client/android/app/src/main/jniLibs build --release --locked -p onetagger-mobile-android
           # cargo-ndk also copies the unused titlecase cdylib; keep only the engine library
           rm -f client/android/app/src/main/jniLibs/*/libtitlecase.so
-          ls -lh client/android/app/src/main/jniLibs/*/libxtagger_engine.so
+          # oboe (the audio backend) is C++: ship the NDK's shared libc++ runtime in the APK
+          ndk_libs="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib"
+          cp "$ndk_libs/aarch64-linux-android/libc++_shared.so" client/android/app/src/main/jniLibs/arm64-v8a/
+          cp "$ndk_libs/x86_64-linux-android/libc++_shared.so" client/android/app/src/main/jniLibs/x86_64/
+          ls -lh client/android/app/src/main/jniLibs/*/libxtagger_engine.so client/android/app/src/main/jniLibs/*/libc++_shared.so
       - name: Unpack the signing key if the repository has one
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -217,6 +221,8 @@ jobs:
           unzip -l "release/XTagger-$version.apk" > apk-contents.txt
           grep -q 'lib/arm64-v8a/libxtagger_engine.so' apk-contents.txt
           grep -q 'lib/x86_64/libxtagger_engine.so' apk-contents.txt
+          grep -q 'lib/arm64-v8a/libc++_shared.so' apk-contents.txt
+          grep -q 'lib/x86_64/libc++_shared.so' apk-contents.txt
           "$apksigner" verify --print-certs "release/XTagger-$version.apk" | tee apk-certs.txt
           grep -qi 'certificate DN' apk-certs.txt
           ls -lh release

@@ -27,6 +27,8 @@ async function startEngineIfNeeded() {
     if (!Capacitor.isNativePlatform()) return;
     if (getMode() === 'server') return;
     clearEngineError();
+    // The engine picks a new port each launch, so forget the old address first
+    setLocalUrl('');
     try {
         const res = await XTaggerEngine.start();
         setLocalUrl(res.url ?? `http://127.0.0.1:${res.port}`);

@@ -62,7 +62,14 @@ function getLocalUrl(): string {
 }
 
 function setLocalUrl(url: string) {
-    storageSet('xtagger.localUrl', url.trim().replace(/\/+$/, ''));
+    const clean = url.trim().replace(/\/+$/, '');
+    if (clean) {
+        storageSet('xtagger.localUrl', clean);
+    } else {
+        try {
+            localStorage.removeItem('xtagger.localUrl');
+        } catch (e) {}
+    }
 }
 
 // Folder the standalone engine starts in (for example Music or Documents).

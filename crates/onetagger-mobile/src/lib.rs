@@ -15,6 +15,14 @@ static ENGINE: Mutex<Option<u16>> = Mutex::new(None);
 
 /// Start the engine once and return the local port. Later calls return the same port.
 pub fn start_engine(data_dir: &str, music_dir: &str) -> Result<u16, String> {
+    // Music files live in the folder the native app passes in. Try on every
+    // call: the first start can run before the user grants file access on Android.
+    if !music_dir.is_empty() {
+        std::fs::create_dir_all(music_dir).ok();
+        // Relative paths from file show as paths inside the music folder
+        let _ = std::env::set_current_dir(music_dir);
+    }
+
     let mut guard = ENGINE.lock().map_err(|_| "Engine lock failed".to_string())?;
     if let Some(port) = *guard {
         return Ok(port);
@@ -24,14 +32,6 @@ pub fn start_engine(data_dir: &str, music_dir: &str) -> Result<u16, String> {
     if !data_dir.is_empty() {
         std::fs::create_dir_all(data_dir).map_err(|e| format!("Cannot create the data folder: {e}"))?;
         std::env::set_var("XTAGGER_DATA_DIR", data_dir);
-    }
-
-    // Music files live in the folder the native app passes in
-    if !music_dir.is_empty() {
-        // Not readable before the user grants file access on Android. Keep the path.
-        std::fs::create_dir_all(music_dir).ok();
-        // Relative paths from file show as paths inside the music folder
-        let _ = std::env::set_current_dir(music_dir);
     }
 
     // Logging for the engine

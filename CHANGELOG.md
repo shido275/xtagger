@@ -1,3 +1,16 @@
+# 1.9.4
+**(24.12.2026)**
+
+### Mobile:
+- Reworked the layout for phones and tablets: two-row header with a swipeable tab bar, drawers that open over the screen, safe-area padding for edge-to-edge screens
+- Quick Tag: full tile cards, a one-row scrolling sort bar, Files and Custom tags buttons, a folder picker on the empty screen, and a two-column tile grid on tablets
+- Quick Tag: the player bar is split into a play and title row and a waveform row on phones
+- Edit Tags: one pane at a time with a "Files" back bar; fields stack with the label above the value
+- Renamer, Audio Features, Auto Tagger, Home, Settings and all dialogs fit phone screens; inputs use 16px text and buttons have larger touch targets
+- Fixed the app using an insecure WebSocket address on HTTPS pages
+- Narrow browser windows now use the mobile layout instead of the "window too small" warning
+
+
 # 1.9.3
 **(24.12.2026)**
 

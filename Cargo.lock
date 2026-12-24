@@ -3554,7 +3554,7 @@ dependencies = [
 
 [[package]]
 name = "onetagger-shared"
-version = "1.9.3"
+version = "1.9.4"
 dependencies = [
  "anyhow",
  "backtrace",
@@ -6668,7 +6668,7 @@ dependencies = [
 
 [[package]]
 name = "xtagger"
-version = "1.9.3"
+version = "1.9.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -6693,7 +6693,7 @@ dependencies = [
 
 [[package]]
 name = "xtagger-cli"
-version = "1.9.3"
+version = "1.9.4"
 dependencies = [
  "anyhow",
  "clap",

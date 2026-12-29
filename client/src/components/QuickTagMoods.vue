@@ -47,6 +47,7 @@ function moodSelect(mood: QuickTagMood) {
     .moods {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overflow-y: hidden;
         justify-content: flex-start;
         padding: 2px 6px;
         scrollbar-width: none;

@@ -224,8 +224,28 @@ code {
         -webkit-tap-highlight-color: transparent;
     }
 
-    .clickable, button, .q-btn, .q-tab, .q-chip, .q-checkbox, .q-toggle, .q-item, .q-expansion-item__container > div {
+    .clickable, button, .q-btn, .q-tab, .q-chip, .q-checkbox, .q-toggle, .q-item, .q-expansion-item__container > div,
+    .qt-tile, .qt-sort > span {
         touch-action: manipulation;
+    }
+
+    /* Inner scroll areas: a pan stops at the edge instead of moving the page behind */
+    .q-drawer__content,
+    .q-dialog__inner > div,
+    .q-menu,
+    .q-select__dialog,
+    .tracklist,
+    .te-browser,
+    .te-tags,
+    .moods,
+    .genre-bar-container,
+    .qt-sort,
+    .app-tabs .q-tabs__content,
+    .folder-list,
+    .manualtag-results,
+    .repo-list,
+    .status-list {
+        overscroll-behavior: contain;
     }
 
     /* 16px fields stop the mobile WebView from zooming when a field gets focus */
@@ -256,6 +276,8 @@ code {
 
     .q-dialog__inner--minimized > div {
         max-width: 94vw;
+        max-height: calc(100vh - 48px);
+        max-height: calc(100dvh - 48px);
     }
 
     /* Lists and trees: bigger rows to tap */

@@ -81,6 +81,7 @@ function onMouseLeave() {
     .genre-bar-container {
         padding-top: 0 !important;
         align-items: center;
+        overflow-y: hidden;
     }
 
     .genre-bar-container > div {

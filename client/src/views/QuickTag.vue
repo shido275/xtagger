@@ -9,7 +9,7 @@
                 :label-slot="true"
                 class='q-pl-md qt-search-bar'
                 filled
-                @update:model-value='filterTracks()'
+                @update:model-value='onFilterChange()'
             >
                 <template v-slot:label>
                     <q-icon name="mdi-magnify" size="xs" class='q-pl-xs'></q-icon>
@@ -67,11 +67,19 @@
 
 
     <!-- Tracks -->
-    <div class='tracklist qt-full-height' v-if='$1t.quickTag.value.tracks.length > 0' ref='tracklist' :class='{"qt-height": $1t.quickTag.value.track}' @scroll='onScroll'>
+    <div class='tracklist qt-full-height' v-if='$1t.quickTag.value.tracks.length > 0' ref='tracklist' :class='{"qt-height": $1t.quickTag.value.track}' @scroll.passive='onScroll'>
         
         <!-- Tracklist -->
         <div v-for='item in tracks' :key='item.path' v-if='$q.screen.lt.md || !$1t.settings.value.quickTag.thinTracks' class='qt-tile-wrap'>
-            <q-intersection style='height: 116px;' @click.native='(e: MouseEvent) => trackClick(item, e)' once>
+            <!-- Touch layout: the tile sets its own height, the browser keeps off-screen tiles cheap -->
+            <div v-if='$q.screen.lt.md' class='qt-tile-touch' @click='(e: MouseEvent) => trackClick(item, e)'>
+                <QuickTagTile :track='item' :no-art-cache="noArtCacheList.includes(item.path)"></QuickTagTile>
+                <QuickTagContextMenu 
+                    @manual-tag="onManualTag(item.path)"
+                    :path="item.path"
+                ></QuickTagContextMenu>
+            </div>
+            <q-intersection v-else style='height: 116px;' @click.native='(e: MouseEvent) => trackClick(item, e)' once>
                 <QuickTagTile :track='item' :no-art-cache="noArtCacheList.includes(item.path)"></QuickTagTile>
                 <QuickTagContextMenu 
                     @manual-tag="onManualTag(item.path)"
@@ -251,7 +259,7 @@
 
 <script lang='ts' setup>
 import { scroll, useQuasar } from 'quasar';
-import { Ref, computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Ref, computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { get1t } from '../scripts/onetagger.js';
 import { CustomTagInfo, QTTrack } from '../scripts/quicktag.js';
 
@@ -365,6 +373,20 @@ function sort(option: string) {
     // Unselect first
     $1t.quickTag.value.track.removeAll();
     filterTracks();
+    resetTracklistScroll();
+}
+
+// Touch layout: a new filter starts at the top of the list
+function onFilterChange() {
+    filterTracks();
+    resetTracklistScroll();
+}
+
+function resetTracklistScroll() {
+    if (!$q.screen.lt.md) return;
+    nextTick(() => {
+        if (tracklist.value) tracklist.value.scrollTop = 0;
+    });
 }
 
 /// Filter tracks with search and sorting
@@ -451,7 +473,8 @@ function findIndex(highest: boolean = true) {
 
 // On scroll event
 function onScroll(e: Event) {
-    // Fix width
+    // Only the desktop thin rows need their width kept in sync
+    if ($q.screen.lt.md || !$1t.settings.value.quickTag.thinTracks) return;
     fixTracklistWidth(true);
 }
 
@@ -488,8 +511,16 @@ function generatePlaylist() {
 // Scroll to track index
 const tracklist = ref<HTMLElement | undefined>();
 function scrollToIndex(index: number) {
+    if (!tracklist.value) return;
     if ($1t.settings.value.quickTag.thinTracks && !$q.screen.lt.md) {
         setVerticalScrollPosition(tracklist.value!, index * 33 - (tracklist.value!.clientHeight / 68) * 34, 250);
+        return;
+    }
+    // Touch layout: tile heights vary with the text, so let the browser scroll the tile into view
+    if ($q.screen.lt.md) {
+        if (index < 0) return;
+        tracklist.value.querySelectorAll<HTMLElement>('.qt-tile-wrap')[index]
+            ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return;
     }
     setVerticalScrollPosition(tracklist.value!, index * 116 - 154, 250);
@@ -498,6 +529,11 @@ function scrollToIndex(index: number) {
 /// Update tracklist width to fit
 const tracklistWidth = ref('100%');
 function fixTracklistWidth(force = false) {
+    // Touch layout sizes the list with CSS; the pixel width is for desktop thin rows
+    if ($q.screen.lt.md) {
+        tracklistWidth.value = '100%';
+        return;
+    }
     if (force) {
         if (tracklist.value) {
             tracklistWidth.value = `${tracklist.value!.scrollWidth}px`;
@@ -516,7 +552,10 @@ window.addEventListener('resize', resizeListener);
 
 // Update track list
 let tracks: Ref<QTTrack[]> = ref([]);
-watch(() => $1t.quickTag.value.tracks, () => filterTracks());
+watch(() => $1t.quickTag.value.tracks, () => {
+    filterTracks();
+    resetTracklistScroll();
+});
 
 /// Index of track for selection cursor
 let selectionCursor = -1;
@@ -664,8 +703,8 @@ onUnmounted(() => {
     window.removeEventListener('resize', resizeListener);
 });
 
-/// Scroll to position
-watch($1t.quickTag.value.track, () => {
+/// Scroll to the selected track when the set of selected tracks changes
+watch(() => $1t.quickTag.value.track.tracks.map((t) => t.path).join('\n'), () => {
     if ($1t.quickTag.value.track.tracks.length != 1) return;
     let index = tracks.value.findIndex((t) => $1t.quickTag.value.track.tracks[0].path == t.path);
     scrollToIndex(index);
@@ -822,6 +861,19 @@ watch($1t.quickTag.value.track, () => {
         min-height: 0;
     }
 
+    /* The track list is the only scroller; pans stop at its edges */
+    .qt-page .tracklist {
+        overflow-x: hidden;
+        padding-bottom: 10px;
+    }
+
+    /* Tiles keep their real height; the browser skips drawing far off-screen tiles */
+    .qt-tile-touch {
+        content-visibility: auto;
+        contain-intrinsic-size: 132px;
+        contain-intrinsic-size: auto 132px;
+    }
+
     /* Tablets: two or more tile columns */
     @media (min-width: 600px) {
         .qt-page .tracklist {
@@ -830,7 +882,7 @@ watch($1t.quickTag.value.track, () => {
             align-content: start;
             column-gap: 4px;
             row-gap: 12px;
-            padding: 0 6px;
+            padding: 0 6px 10px;
         }
         .qt-page .tracklist > .qt-tile-wrap {
             min-width: 0;

@@ -250,6 +250,7 @@ const art = computed(() => `${httpUrl()}/thumb?path=${encodeURIComponent(track.v
 
     .qt-tile-inner {
         position: relative;
+        margin: 0 !important;
     }
 
     .qt-tile .selected-bar {
@@ -295,9 +296,11 @@ const art = computed(() => `${httpUrl()}/thumb?path=${encodeURIComponent(track.v
         row-gap: 4px;
     }
 
+    /* Quasar col classes set a fixed width; the touch row sizes each column by its content */
     .qt-tile-col,
     .mt-3 {
         margin-top: 0 !important;
+        width: auto !important;
     }
 
     .qt-mood {
@@ -319,7 +322,6 @@ const art = computed(() => `${httpUrl()}/thumb?path=${encodeURIComponent(track.v
     }
 
     .qt-rating .q-rating {
-        font-size: 15px;
         flex-wrap: nowrap !important;
         width: max-content;
     }

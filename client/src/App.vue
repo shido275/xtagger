@@ -216,7 +216,7 @@ import { Capacitor } from '@capacitor/core';
 
 import { compareVersions } from 'compare-versions';
 import { useQuasar } from 'quasar';
-import {computed, onMounted, onUpdated, ref, watch} from "vue";
+import {computed, nextTick, onMounted, onUpdated, ref, watch} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { get1t } from "./scripts/onetagger.js";
 import XTaggerEngine from "./scripts/engine.js";
@@ -506,11 +506,19 @@ onMounted(() => {
     setTimeout(() => checkUpdates(), 5000);
 });
 
-// Dont show scrollbar while transition
+// Dont show scrollbar while transition (desktop only)
 const contentContainer = ref(null);
 watch(useRoute(), (r) => {
-    // @ts-ignore
-    contentContainer.value!.$el.style.overflowY = "hidden";
+    if (mobile.value) {
+        // Touch layout: open every page at the top
+        nextTick(() => {
+            // @ts-ignore
+            if (contentContainer.value) contentContainer.value.$el.scrollTop = 0;
+        });
+    } else {
+        // @ts-ignore
+        contentContainer.value!.$el.style.overflowY = "hidden";
+    }
     if (r.path == '/quicktag') showSide();
     if (r.path == '/tageditor') {
         hideSide();
@@ -518,11 +526,12 @@ watch(useRoute(), (r) => {
     }
 });
 
-// Show again scrollbar after transition
+// Show again scrollbar after transition (desktop only)
 onUpdated(() => {
+    if (mobile.value) return;
     setTimeout(() => {
         // @ts-ignore
-        contentContainer.value!.$el.style.overflowY = "auto";
+        if (contentContainer.value) contentContainer.value!.$el.style.overflowY = "auto";
     }, 250);
 });
 
@@ -591,6 +600,14 @@ onUpdated(() => {
 }
 
 @media (max-width: 1023px) {
+    /* The page container fills the visible screen, also while browser bars move */
+    .content {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overscroll-behavior: none;
+    }
+
     .app-header-wrap {
         padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     }

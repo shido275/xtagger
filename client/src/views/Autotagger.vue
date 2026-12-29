@@ -268,9 +268,10 @@ const canStart = computed(() => (($1t.config.value.path || ($1t.autoTaggerPlayli
         padding: 16px 8px 90px !important;
     }
 
+    /* Let the page grow with the step and scroll as one page */
     .step {
-        min-height: calc(100vh - 100px - 64px);
-        max-height: calc(100vh - 100px - 64px);
+        min-height: 0;
+        max-height: none;
     }
 
     .q-stepper__nav {

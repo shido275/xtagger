@@ -1,3 +1,16 @@
+# 1.9.5
+**(29.12.2026)**
+
+### Mobile:
+- Smoother touch scrolling: inner scroll areas (track list, dialogs, drawers, menus, mood and genre bars, tag editor panes) now stop a pan at their edges instead of moving the page behind, and the page container stays at the visible screen height
+- Pages now open at the top of the screen in the touch layout
+- Quick Tag: the track list scrolls to the selected tile, and returns to the top when the search text or sort order changes
+- Quick Tag: touch tiles now set their own height instead of a fixed 116px wrapper, so tall tiles no longer overlap; the browser skips drawing tiles far off screen
+- Quick Tag: fixed the touch tile layout where the rating stars overlapped the genre and year text
+- Auto Tagger: the step panel grows with its content and the page scrolls as one page
+- Dialogs now fit inside the visible screen height
+
+
 # 1.9.4
 **(24.12.2026)**
 
